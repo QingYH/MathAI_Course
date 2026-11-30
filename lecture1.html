@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第一讲 · 马尔科夫过程与马尔科夫链 | 人工智能数学方法（第三季）</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;700&display=swap">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root{
+    --bg:#f5f9fc; --card:#ffffff; --ink:#1e2f3d; --sub:#51647a;
+    --primary:#2563a8; --primary-soft:#e6f0f9; --accent:#2c8a8a; --accent-soft:#e4f3f2;
+    --hl:#fff2bf; --hl-ink:#8a5a00; --line:#dbe7f0;
+    --shadow:0 6px 22px rgba(37,99,168,.10); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:var(--bg);background-image:radial-gradient(circle at 1.5px 1.5px, rgba(37,99,168,.10) 1.4px, transparent 1.5px),linear-gradient(rgba(44,138,138,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(44,138,138,.045) 1px, transparent 1px);background-size:34px 34px,34px 34px,34px 34px;color:var(--ink);font-size:19px;line-height:1.9;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px;}
+  header.hero{background:radial-gradient(circle at 2px 2px, rgba(255,255,255,.13) 2px, transparent 2.6px),linear-gradient(135deg,#2563a8 0%,#2c8a8a 100%);background-size:46px 46px,cover;color:#fff;padding:46px 0 38px;}
+  header.hero .kicker{font-size:16px;letter-spacing:3px;opacity:.85;margin-bottom:10px;}
+  header.hero h1{font-size:clamp(26px,4.5vw,38px);font-weight:900;letter-spacing:1px;}
+  header.hero p{margin-top:12px;font-size:clamp(15px,2.2vw,18px);opacity:.92;max-width:760px;}
+  .back-home{display:inline-flex;align-items:center;gap:8px;margin-top:20px;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-radius:999px;font-size:15px;}
+  .back-home:hover{background:rgba(255,255,255,.12);}
+  nav.toc{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+  nav.toc .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px;}
+  nav.toc a{display:inline-block;color:var(--primary);text-decoration:none;font-size:15px;padding:7px 13px;border-radius:20px;flex:0 0 auto;}
+  nav.toc a:hover{background:var(--primary-soft);}
+  section{padding:38px 0 8px;}
+  h2{font-size:clamp(24px,3.4vw,32px);font-weight:900;color:var(--primary);margin-bottom:16px;padding-left:14px;border-left:5px solid var(--accent);}
+  h3{font-size:21px;font-weight:700;color:var(--ink);margin:22px 0 10px;}
+  p{margin:10px 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;}
+  .hl{background:var(--hl);color:var(--hl-ink);font-weight:700;padding:1px 6px;border-radius:5px;}
+  .term{color:var(--primary);font-weight:700;}
+  .note{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17.5px;}
+  .formula{background:#fbfdff;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin:14px 0;overflow-x:auto;}
+  ul,ol{padding-left:24px;margin:10px 0;}
+  li{margin:7px 0;}
+  code{background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:5px;font-size:15px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre{background:#1f3346;color:#eaf3fb;border-radius:12px;padding:16px;overflow-x:auto;font-size:14.5px;line-height:1.7;margin:12px 0;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre code{background:transparent;color:inherit;padding:0;}
+  table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:17px;}
+  table.data th,table.data td{border:1px solid var(--line);padding:9px 12px;text-align:left;}
+  table.data th{background:var(--primary-soft);color:var(--primary);}
+  table.data td:first-child{white-space:nowrap;font-family:Consolas,Menlo,monospace;color:var(--primary);font-weight:600;}
+  .demo-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;}
+  .demo-head h3{margin:0;}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:15px;font-weight:700;padding:3px 10px;border-radius:12px;}
+  button.btn{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;}
+  button.btn.secondary{background:var(--accent);}
+  button.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  button.btn:active{transform:scale(.97);}
+  button.btn:disabled{opacity:.5;cursor:not-allowed;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;}
+  .stat{font-size:17.5px;color:var(--sub);}
+  .stat b{color:var(--ink);}
+  table.matrix{border-collapse:collapse;margin:10px 0;}
+  table.matrix td{padding:6px 8px;text-align:center;}
+  table.matrix input{width:74px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17px;text-align:center;font-family:inherit;}
+  table.matrix th{font-size:14px;color:var(--sub);padding:4px;}
+  svg{max-width:100%;height:auto;display:block;margin:0 auto;}
+  canvas{max-width:100%;height:auto;display:block;margin:0 auto;}
+  .freq-row{display:flex;align-items:center;gap:10px;margin:8px 0;}
+  .freq-row .label{width:70px;font-size:15px;}
+  .freq-bar-bg{flex:1;background:#eef4f9;border-radius:8px;height:22px;overflow:hidden;}
+  .freq-bar{height:100%;border-radius:8px;transition:width .3s;}
+  .freq-row .val{width:160px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;}
+  .gen-output{min-height:70px;background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18.5px;line-height:1.9;}
+  details{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdff;}
+  summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--accent);list-style:none;}
+  summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  details[open] summary{border-bottom:1px solid var(--line);}
+  details .solution{padding:12px 16px;}
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .65s ease,transform .65s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+  footer{padding:30px 0 50px;color:var(--sub);font-size:15px;text-align:center;}
+  .analysis{background:#f0fdf4;border-left:4px solid #22a06b;border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17px;color:#1f3d2e;}
+  .analysis b{color:#157347;}
+  .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0;font-size:17px;}
+  .param-row label{color:var(--sub);font-weight:600;}
+  .param-row input[type=number]{width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17px;text-align:center;font-family:inherit;}
+  .param-row input[type=text]{width:110px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17px;font-family:inherit;}
+  .param-row input[type=range]{width:150px;}
+  .param-row .rv{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:48px;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .card{padding:16px;}
+    header.hero{padding:34px 0 28px;}
+    table.matrix input{width:60px;}
+    table.data{font-size:14px;}
+    .freq-row .val{width:130px;font-size:13px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">硕士生课程 · 人工智能数学方法（第三季） · 智能体决策专题 · 第一讲</div>
+    <h1>马尔科夫过程与马尔科夫链</h1>
+    <p>从天气演变与输入法预测两个直观例子出发，建立马尔科夫性、转移矩阵、多步转移、状态分类与平稳分布的数学框架；配合可交互动态演示，理解其在语言模型、网页排名、序列建模等人工智能场景中的基础作用。</p>
+    <a class="back-home" href="人工智能数学方法.html">← 返回课程首页</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#sec-intro">课程导入</a>
+    <a href="#sec-symbols">符号说明</a>
+    <a href="#sec-math">数学原理</a>
+    <a href="#sec-cases">经典案例</a>
+    <a href="#sec-algo">核心算法</a>
+    <a href="#sec-demo1">演示·天气链</a>
+    <a href="#sec-demo2">演示·分布收敛</a>
+    <a href="#sec-demo3">演示·平稳分布</a>
+    <a href="#sec-demo4">演示·文本生成</a>
+    <a href="#sec-ai">AI 应用</a>
+    <a href="#sec-demo5">演示·PageRank</a>
+    <a href="#sec-demo6">例子·顾客流失</a>
+    <a href="#sec-demo7">应用·信用评级</a>
+    <a href="#sec-demo8">应用·金价油价</a>
+    <a href="#sec-demo9">应用·策略演化</a>
+    <a href="#sec-exercise">课堂练习</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 1. 课程导入 -->
+<section id="sec-intro">
+  <h2 class="reveal">一、课程导入：两个先看懂的例子</h2>
+  <div class="card reveal">
+    <h3>例子 1：明天会不会下雨，只看今天</h3>
+    <p>设状态只有<span class="term">晴</span>、<span class="term">阴</span>、<span class="term">雨</span>三种。经验上，明天的天气更可能只与今天有关，而与前天、大前天关系不大。这种“下一步只依赖当前一步”的随机规律，就是马尔科夫性最朴素的现实来源。</p>
+  </div>
+  <div class="card reveal">
+    <h3>例子 2：输入法预测下一个字</h3>
+    <p>输入“人工智____”时，输入法最可能补全“能”。在最简单的二元语法（Bigram）中，下一个字的概率只由当前字决定：$P(\text{下一字}\mid\text{前文})\approx P(\text{下一字}\mid\text{当前字})$。这种“把历史压缩成当前状态”的近似，正是马尔科夫思想在人工智能中的典型体现。</p>
+    <div class="note">两个例子的共同点：系统随时间在不同<span class="hl">状态（State）</span>之间转移，且下一步状态的概率分布<strong>只由当前状态决定</strong>。满足这一性质的随机过程称为<span class="hl">马尔科夫过程（Markov Process）</span>；离散时间情形又称<span class="hl">马尔科夫链（Markov Chain）</span>。</div>
+  </div>
+</section>
+
+<!-- 2. 符号说明 -->
+<section id="sec-symbols">
+  <h2 class="reveal">二、符号说明（先读这张表）</h2>
+  <div class="card reveal">
+    <table class="data">
+      <tr><th>符号</th><th>中文含义</th><th>英文 / 说明</th></tr>
+      <tr><td>$X_n$</td><td>第 $n$ 步的随机状态（随机变量）</td><td>random variable at time $n$</td></tr>
+      <tr><td>$S$</td><td>状态空间，所有可能状态的集合</td><td>state space</td></tr>
+      <tr><td>$N$</td><td>状态的总数</td><td>number of states</td></tr>
+      <tr><td>$p_{ij}$</td><td>从状态 $i$ 一步转移到状态 $j$ 的概率</td><td>one-step transition probability</td></tr>
+      <tr><td>$P=(p_{ij})$</td><td>转移矩阵（随机矩阵）</td><td>transition matrix</td></tr>
+      <tr><td>$p_{ij}^{(n)}$</td><td>从 $i$ 经 $n$ 步转移到 $j$ 的概率</td><td>$n$-step transition probability</td></tr>
+      <tr><td>$\pi^{(n)}$</td><td>第 $n$ 步的状态分布行向量</td><td>state distribution at step $n$</td></tr>
+      <tr><td>$\pi$</td><td>平稳分布（长期状态占比）</td><td>stationary distribution</td></tr>
+      <tr><td>$\gamma$</td><td>折扣因子（后续讲次用于回报折现）</td><td>discount factor，$0\le\gamma<1$</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 3. 数学原理 -->
+<section id="sec-math">
+  <h2 class="reveal">三、数学原理</h2>
+
+  <div class="card reveal">
+    <h3>3.1 随机过程与马尔科夫性</h3>
+    <p>设随机过程 $\{X_n,\,n=0,1,2,\dots\}$ 取值于有限状态空间 $S=\{1,2,\dots,N\}$。若对任意状态 $i_0,i_1,\dots,i_n,j$，都有</p>
+    <div class="formula">
+      $$P\bigl(X_{n+1}=j\mid X_n=i_n,X_{n-1}=i_{n-1},\dots,X_0=i_0\bigr)
+      =P\bigl(X_{n+1}=j\mid X_n=i_n\bigr)$$
+    </div>
+    <p>则称该过程具有<span class="hl">马尔科夫性（Markov Property）</span>：给定现在，未来与过去<span class="term">条件独立</span>，历史信息已全部包含在当前状态之中。</p>
+    <p style="color:var(--sub);font-size:15px;">本课程主要讨论离散时间、有限状态、时齐的情形。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.2 转移概率与转移矩阵</h3>
+    <p>一步转移概率定义为</p>
+    <div class="formula">$$p_{ij}=P(X_{n+1}=j\mid X_n=i),\qquad i,j\in S$$</div>
+    <p>它满足非负性与行和为 1：</p>
+    <div class="formula">$$p_{ij}\ge 0,\qquad \sum_{j\in S}p_{ij}=1$$</div>
+    <p>将所有 $p_{ij}$ 排成 $N\times N$ 矩阵，称为<span class="hl">转移矩阵 $P$</span>，又称随机矩阵：</p>
+    <div class="formula">
+      $$P=(p_{ij})=\begin{pmatrix}p_{11}&p_{12}&\cdots&p_{1N}\\p_{21}&p_{22}&\cdots&p_{2N}\\\vdots&\vdots&\ddots&\vdots\\p_{N1}&p_{N2}&\cdots&p_{NN}\end{pmatrix}$$
+    </div>
+    <p>若 $p_{ij}$ 与时间 $n$ 无关，称为<span class="term">时齐（齐次）马尔科夫链</span>。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.3 查普曼–柯尔莫哥洛夫方程：多步转移</h3>
+    <p>记 $n$ 步转移概率 $p_{ij}^{(n)}=P(X_{n+k}=j\mid X_k=i)$。多步转移可在中间状态 $k$ 上求和分解，即<span class="hl">C–K 方程</span>：</p>
+    <div class="formula">$$p_{ij}^{(m+n)}=\sum_{k\in S}p_{ik}^{(m)}p_{kj}^{(n)}$$</div>
+    <p>矩阵形式即为矩阵幂：$P^{(n)}=P^n$。若用行向量 $\pi^{(n)}$ 表示第 $n$ 步状态分布，则</p>
+    <div class="formula">$$\pi^{(n+1)}=\pi^{(n)}P,\qquad \pi^{(n)}=\pi^{(0)}P^n$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.4 状态分类与链的性质</h3>
+    <ul>
+      <li><span class="term">可达与互通</span>：存在 $n\ge0$ 使 $p_{ij}^{(n)}>0$，称 $j$ 从 $i$ 可达；互相可达则互通。</li>
+      <li><span class="hl">不可约（Irreducible）</span>：任意两状态互通，整个状态空间构成一个类。</li>
+      <li><span class="term">常返 / 瞬态</span>：出发后无限次返回该状态的概率为 1，称常返态；否则为瞬态。</li>
+      <li><span class="term">周期 / 非周期</span>：返回所需步数的最大公约数为 1 称非周期，否则为周期链。</li>
+      <li><span class="hl">遍历链（Ergodic Chain）</span>：不可约、非周期、正常返的马尔科夫链。</li>
+      <li><span class="term">吸收态</span>：$p_{ii}=1$，一旦进入便不再离开。</li>
+    </ul>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.5 平稳分布与遍历定理</h3>
+    <p>若分布 $\pi=(\pi_1,\dots,\pi_N)$ 满足</p>
+    <div class="formula">$$\pi P=\pi,\qquad \sum_{i=1}^{N}\pi_i=1,\quad \pi_i\ge0$$</div>
+    <p>则称 $\pi$ 为<span class="hl">平稳分布（Stationary Distribution）</span>：达到该分布后再转移一步分布不变，$\pi_i$ 可解释为长期处于状态 $i$ 的时间比例。</p>
+    <div class="formula">
+      <strong>遍历定理：</strong>若 $P$ 是不可约、非周期、正常返的遍历链，则存在唯一平稳分布 $\pi$，且
+      $$\lim_{n\to\infty}P^n=\mathbf{1}\,\pi^{\top},\qquad \lim_{n\to\infty}\pi^{(n)}=\pi$$
+    </div>
+    <p>即无论初始分布如何，链的长期行为都收敛到同一个平稳分布。</p>
+  </div>
+</section>
+
+<!-- 4. 经典案例 -->
+<section id="sec-cases">
+  <h2 class="reveal">四、经典建模案例</h2>
+  <div class="grid">
+    <div class="card reveal"><h3>案例 1：天气逐日演变</h3><p>状态 $\{\text{晴},\text{阴},\text{雨}\}$，转移矩阵描述相邻两天天气的概率关系，长期各天气占比由平稳分布决定。</p></div>
+    <div class="card reveal"><h3>案例 2：客户品牌转移</h3><p>消费者在甲、乙、丙品牌间流转，$p_{ij}$ 表示本期选 $i$、下期选 $j$ 的概率，市场份额长期预测即求平稳分布。</p></div>
+    <div class="card reveal"><h3>案例 3：赌徒破产（吸收链）</h3><p>每次赢 1 元概率 $p$、输 1 元概率 $q$，本金在 $0$ 与 $N$ 之间，两端为吸收态，可求破产概率与平均步数。</p></div>
+    <div class="card reveal"><h3>案例 4：网页浏览随机游走</h3><p>浏览者在网页间按链接随机跳转，构成图上的马尔科夫链，其平稳分布即网页重要性 PageRank 的来源。</p></div>
+    <div class="card reveal"><h3>案例 5：会员等级流转</h3><p>用户状态分为<span class="term">普通会员、银卡、金卡、流失</span>四档；每月按转移矩阵在等级间升降或流失，流失为吸收态。平台长期关注各等级会员占比与流失率，本质上就是求该马尔科夫链在不同初始分布下的状态演化与吸收概率，可用于预测会员结构、设计召回策略。</p></div>
+    <div class="card reveal"><h3>案例 6：黄金价格走势状态链</h3><p>把金价日度（或周度）走势归为<span class="term">上涨、震荡、下跌</span>三种状态，$p_{ij}$ 表示今日处于状态 $i$、下期进入状态 $j$ 的经验概率。在一阶马尔科夫近似下，金价下期走势只由当前状态决定；由转移矩阵可递推多步后的涨跌概率，并求平稳分布以刻画长期处于各行情的比例，常用于资产配置与风险测算。</p></div>
+    <div class="card reveal"><h3>案例 7：原油价格波动状态链</h3><p>油价受供需与地缘因素影响频繁切换<span class="term">上行、盘整、回落</span>三种 regime（行情状态）。用马尔科夫链刻画状态间的转移概率，可估计在当前行情下未来若干期维持上行或转入回落的概率；当状态间互通时长期趋于平稳分布，若加入“崩盘/停盘”等吸收态则可建模尾部风险。</p></div>
+    <div class="card reveal"><h3>案例 8：石头剪刀布出招状态链</h3><p>把对手每局出的<span class="term">石头、布、剪刀</span>看作三个状态，$p_{ij}$ 表示上一局出 $i$、下一局出 $j$ 的经验概率。在一阶马尔科夫近似下，对手下一招只由当前招数决定；通过转移矩阵可预测下一局各出招概率、统计长期出招占比（平稳分布），是博弈策略与人机对抗中分析对手习惯的基础模型。</p></div>
+    <div class="card reveal"><h3>案例 9：鹰—鸽—报复者策略演化链</h3><p>演化博弈中种群内的智能体可采用三种竞争策略：<span class="term">鹰（激进争夺）、鸽（温和退让）、报复者（先和平、遇攻击才反击）</span>。个体通过观察收益、模仿他人而切换策略，把“当前采用哪种策略”看作马尔科夫链状态，$p_{ij}$ 表示本期用策略 $i$、下期模仿改为策略 $j$ 的概率；长期各策略占比即链的平稳分布，可刻画单策略占领、两策略共存或三策略共存等不同演化结局（相）。</p></div>
+  </div>
+</section>
+
+<!-- 5. 核心算法 -->
+<section id="sec-algo">
+  <h2 class="reveal">五、具体算法</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>算法 1：一步 / 多步预测</h3>
+      <p>已知当前分布 $\pi^{(n)}$ 与 $P$，按行向量乘法推进：</p>
+      <div class="formula">$$\pi^{(n+1)}_j=\sum_i\pi^{(n)}_i p_{ij}$$</div>
+      <p>多步预测等价于计算 $P^n$，或反复迭代上式。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 2：平稳分布求解</h3>
+      <p>解线性方程组 $\pi(P-I)=0$，并补充归一化 $\sum_i\pi_i=1$：</p>
+      <div class="formula">$$\begin{cases}\sum_i\pi_i(p_{ij}-\delta_{ij})=0,\;j=1,\dots,N-1\\\sum_i\pi_i=1\end{cases}$$</div>
+      <p>可用高斯消元，或取特征值 1 对应的左特征向量；大规模图上常用幂迭代。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 3：蒙特卡洛模拟</h3>
+      <ol>
+        <li>按初始分布抽取 $X_0$；</li>
+        <li>在当前状态 $i$ 下按 $(p_{i1},\dots,p_{iN})$ 轮盘赌抽样下一状态；</li>
+        <li>重复采样 $T$ 步，用状态频率逼近平稳分布。</li>
+      </ol>
+      <p>适用于状态空间巨大、无法直接求解方程组的情形。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 4：分布演化与收敛判断</h3>
+      <p>反复执行 $\pi\leftarrow\pi P$，直至相邻两步分布之差小于阈值：</p>
+      <div class="formula">$$\|\pi^{(n+1)}-\pi^{(n)}\|_1<\varepsilon$$</div>
+      <p>此时可认为链已近似达到平稳分布。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 演示 1：天气链 -->
+<section id="sec-demo1">
+  <h2 class="reveal">六、交互演示 1：天气马尔科夫链模拟</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">蒙特卡洛模拟</span><h3>晴 / 阴 / 雨 三状态随机游走</h3></div>
+    <p>状态空间 $S=\{\text{晴},\text{阴},\text{雨}\}$。可直接修改下方转移矩阵（点击“行归一化”使每行概率和为 1），再开始模拟，观察状态游走与长期频率。</p>
+    <div class="note"><strong>背景介绍：</strong>天气是马尔科夫链最经典的入门案例——相邻两天的天气存在延续与转换规律，而远期天气对明天的影响主要通过今天传递，这正是一阶马尔科夫性的直观体现。把晴、阴、雨作为状态，用一张转移矩阵刻画“今天如何影响明天”，是气象统计、农业排程与日常概率预报中最朴素的模型；本演示同时演示<strong>蒙特卡洛模拟</strong>：按矩阵反复抽样状态游走，用长期出现频率逼近理论概率。</div>
+    <table class="matrix" id="weatherMatrix">
+      <tr><th></th><th>→ 晴</th><th>→ 阴</th><th>→ 雨</th></tr>
+      <tr><th>晴</th><td><input value="0.70" type="number" step="0.05" min="0"></td><td><input value="0.20" type="number" step="0.05" min="0"></td><td><input value="0.10" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>阴</th><td><input value="0.40" type="number" step="0.05" min="0"></td><td><input value="0.40" type="number" step="0.05" min="0"></td><td><input value="0.20" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>雨</th><td><input value="0.20" type="number" step="0.05" min="0"></td><td><input value="0.30" type="number" step="0.05" min="0"></td><td><input value="0.50" type="number" step="0.05" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：每一行是<strong>今日天气</strong>，每一列是<strong>次日天气</strong>，表中数值即 $p_{ij}=P(X_{n+1}=j\mid X_n=i)$。例如“晴 × 雨”一格 $=0.10$，表示今日晴、次日下雨的概率；对角元 $p_{\text{晴,晴}}=0.70$ 表示晴天次日延续为晴的概率。每行概率之和应为 1（行归一化）。</div>
+    <div class="controls">
+      <button class="btn" id="wStart">开始模拟</button>
+      <button class="btn ghost" id="wStep">单步走一步</button>
+      <button class="btn secondary" id="wReset">重置</button>
+      <span class="stat">步数：<b id="wStepCount">0</b></span>
+      <span class="stat">当前：<b id="wCur">晴</b></span>
+    </div>
+    <svg viewBox="0 0 300 250" id="weatherSvg" aria-label="天气状态转移图"></svg>
+    <div style="margin-top:14px;">
+      <div class="freq-row"><span class="label">晴</span><div class="freq-bar-bg"><div class="freq-bar" id="bar0" style="background:#4a90d9;width:0%"></div></div><span class="val" id="val0">0.000</span></div>
+      <div class="freq-row"><span class="label">阴</span><div class="freq-bar-bg"><div class="freq-bar" id="bar1" style="background:#9aa5b1;width:0%"></div></div><span class="val" id="val1">0.000</span></div>
+      <div class="freq-row"><span class="label">雨</span><div class="freq-bar-bg"><div class="freq-bar" id="bar2" style="background:#6b7fd7;width:0%"></div></div><span class="val" id="val2">0.000</span></div>
+    </div>
+    <div class="note">步数足够多时，三个状态频率趋于稳定，逼近该转移矩阵的平稳分布（见演示 3）。修改矩阵元素后重新模拟，可对比不同转移倾向下的长期占比。</div>
+    <div class="analysis" id="wAnalyze">点击“开始模拟”或“单步走一步”后，这里给出样本频率、理论平稳分布与两者偏差的定量分析。</div>
+  </div>
+</section>
+
+<!-- 7. 演示 2：分布演化 -->
+<section id="sec-demo2">
+  <h2 class="reveal">七、交互演示 2：状态分布的演化与收敛</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">$\pi^{(n)}=\pi^{(0)}P^n$</span><h3>分布随步数收敛到平稳分布</h3></div>
+    <p>初始分布为“第 0 天一定是晴天”，即 $\pi^{(0)}=(1,0,0)$。下图展示三条分布曲线随步数 $n$ 的演化，水平虚线为数值求解的平稳分布。</p>
+    <div class="note"><strong>背景介绍：</strong>现实中常需要回答“起点不同，长期会走向哪里”。遍历定理保证：只要链不可约、非周期，无论初始状态如何，长期分布都收敛到同一条平稳分布，差别只在收敛快慢。本演示用分布曲线的收敛过程直观呈现这一定理，对应推荐系统、排队系统、市场结构预测中“长期占比由链本身决定、与起点关系不大”的结论。</div>
+    <div class="param-row">
+      <label>初始分布 $\pi^{(0)}$：</label>
+      <button class="btn ghost" id="dInitSun">初始晴天 (1,0,0)</button>
+      <button class="btn ghost" id="dInitUni">均匀 (1/3,1/3,1/3)</button>
+      <button class="btn ghost" id="dInitRain">初始雨天 (0,0,1)</button>
+    </div>
+    <div class="controls">
+      <button class="btn" id="dPlay">▶ 播放演化</button>
+      <button class="btn ghost" id="dStep">单步</button>
+      <button class="btn secondary" id="dReset">重置</button>
+      <span class="stat">当前步数：<b id="dN">0</b></span>
+    </div>
+    <canvas id="distCanvas" width="720" height="360"></canvas>
+    <div class="note">曲线趋于水平，正是遍历链 $\lim_{n\to\infty}\pi^{(n)}=\pi$ 的直观体现；转移矩阵或初始分布改变后，收敛速度与极限值也随之改变。可对比不同初始分布是否收敛到同一平稳分布。</div>
+    <div class="analysis" id="dAnalyze">重置并播放后，这里给出当前分布、理论平稳分布、两者 L1 距离与收敛判断。</div>
+  </div>
+</section>
+
+<!-- 8. 演示 3：平稳分布求解器 -->
+<section id="sec-demo3">
+  <h2 class="reveal">八、交互演示 3：平稳分布求解器</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">解 $\pi P=\pi$</span><h3>输入任意 3×3 随机矩阵，求平稳分布</h3></div>
+    <p>修改转移矩阵后点击“求解平稳分布”，程序通过高斯消元解 $\pi(P-I)=0$ 并归一化，同时校验残差 $\|\pi P-\pi\|_1$（越接近 0 解得越准）。</p>
+    <div class="note"><strong>背景介绍：</strong>平稳分布 $\pi$ 满足 $\pi P=\pi$，是回答“长期各状态占比多少”的核心量。解析上它是一组线性方程组的解；市场份额、网页排名、会员结构、行情长期占比等应用问题，最终大多归结为求解这组方程。本求解器给出数值解与残差校验，便于与课堂手算结果相互对照。</div>
+    <table class="matrix" id="stationMatrix">
+      <tr><th></th><th>→ 状态 1</th><th>→ 状态 2</th><th>→ 状态 3</th></tr>
+      <tr><th>状态 1</th><td><input value="0.70" type="number" step="0.05" min="0"></td><td><input value="0.20" type="number" step="0.05" min="0"></td><td><input value="0.10" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>状态 2</th><td><input value="0.40" type="number" step="0.05" min="0"></td><td><input value="0.40" type="number" step="0.05" min="0"></td><td><input value="0.20" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>状态 3</th><td><input value="0.20" type="number" step="0.05" min="0"></td><td><input value="0.30" type="number" step="0.05" min="0"></td><td><input value="0.50" type="number" step="0.05" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：行是<strong>当前状态</strong>，列是<strong>下一状态</strong>，元素 $p_{ij}=P(X_{n+1}=j\mid X_n=i)$；对角元 $p_{ii}$ 为留在原状态的概率，非对角元为转移到其他状态的概率。每行概率之和应为 1，程序先做行归一化再求解。</div>
+    <div class="controls">
+      <button class="btn" id="solveBtn">求解平稳分布</button>
+      <button class="btn ghost" id="normBtn">行归一化</button>
+    </div>
+    <div id="solveResult" class="note" style="display:none;"></div>
+  </div>
+</section>
+
+<!-- 9. 演示 4：文本生成 -->
+<section id="sec-demo4">
+  <h2 class="reveal">九、交互演示 4：马尔科夫文本生成器</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">一阶马尔科夫 · Bigram</span><h3>基于字符转移概率逐字生成</h3></div>
+    <p>程序从内嵌语料统计字符级 bigram 转移频率 $P(c_t\mid c_{t-1})$，再按当前字的后继分布逐字生成。更换起始字后，后续片段沿该首字专属的转移分支展开；下方候选区实时列出当前字的后继字及其概率，可随机抽样、取最高概率，或直接点选某个候选字。</p>
+    <div class="note"><strong>背景介绍：</strong>相邻字符（词语）的共现频率是最早的统计语言建模思路之一：用“当前字 → 下一个字”的转移概率估计语言的统计规律，是 $n$-gram 语言模型、早期语音识别与输入法联想预测的基础。它把历史压缩成当前状态，是马尔科夫思想在文本生成中的典型落地；理解这一简化模型，有助于看清大语言模型概率预测思路的源头与局限。</div>
+    <div class="param-row">
+      <label>起始字：</label>
+      <input type="text" id="genSeed" maxlength="1" value="马" list="genSeedList">
+      <datalist id="genSeedList"></datalist>
+      <label>生成方式：
+        <select id="genMode">
+          <option value="sample">按概率随机抽样</option>
+          <option value="greedy">贪心 · 取最高概率字</option>
+        </select>
+      </label>
+      <span class="note" style="margin:0;padding:8px 12px;">更换起始字，观察后续片段如何随首字转移概率变化。</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="genChar">生成下一个字</button>
+      <button class="btn secondary" id="genAuto">自动生成 40 字</button>
+      <button class="btn ghost" id="genClear">清空</button>
+    </div>
+    <div class="gen-output" id="genOutput">点击按钮开始生成……</div>
+    <div class="param-row" style="margin-top:10px;">
+      <span class="note" style="margin:0;padding:8px 12px;">当前字的后继候选（点击直接采用）：</span>
+      <span id="genCands" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;"></span>
+    </div>
+    <div class="note">n-gram 模型只看前一个字；大语言模型通过注意力机制扩展到更长上下文，但马尔科夫思想仍是其概率建模的源头之一。</div>
+    <div class="analysis" id="genAnalyze">生成后这里统计文本长度、字符多样性，并说明马尔科夫假设带来的连贯性局限。</div>
+  </div>
+</section>
+
+<!-- 10. AI 应用 -->
+<section id="sec-ai">
+  <h2 class="reveal">十、马尔科夫过程在人工智能中的应用</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>10.1 $n$ 元语言模型</h3>
+      <p>$n$-gram 模型把条件概率做马尔科夫近似：</p>
+      <div class="formula">$$P(w_t\mid w_{t-1},\dots,w_1)\approx P(w_t\mid w_{t-1})$$</div>
+      <p>即使是大语言模型，其局部上下文窗口的预测也可视为高阶马尔科夫假设的工程化实现。</p>
+    </div>
+    <div class="card reveal">
+      <h3>10.2 PageRank 与随机游走</h3>
+      <p>网页链接结构建模为图上的马尔科夫链，浏览者按转移概率随机跳转，长期平稳分布即为各网页 PageRank：</p>
+      <div class="formula">$$PR(p_i)=\sum_{p_j\to p_i}\frac{PR(p_j)}{L(p_j)}$$</div>
+    </div>
+    <div class="card reveal">
+      <h3>10.3 序列建模与状态估计（预告）</h3>
+      <p>当真实状态不可直接观测、只能看到带噪观测时，得到<span class="hl">隐马尔可夫模型（HMM）</span>；在其基础上引入受控动作即推广到<span class="hl">部分可观测决策（POMDP）</span>。这两条线索将在第四讲展开。</p>
+    </div>
+    <div class="card reveal">
+      <h3>10.4 其他人工智能场景</h3>
+      <ul>
+        <li><span class="term">推荐系统</span>：把用户近期行为看作状态，建模兴趣在状态间的转移。</li>
+        <li><span class="term">金融时间序列</span>：股价涨跌、波动率状态常用隐马尔可夫模型刻画。</li>
+        <li><span class="term">生物信息学</span>：基因序列、蛋白质结构预测中的序列建模。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">MCMC · 马尔可夫链蒙特卡洛</span><h3>动态演示：用 Metropolis 采样逼近目标分布</h3></div>
+    <p>在贝叶斯推断、生成模型与扩散模型中，常需要从难以直接抽样的目标分布 $p(x)$ 中取样本。<span class="hl">马尔可夫链蒙特卡洛（MCMC）</span>构造一条马尔可夫链，使其平稳分布恰为 $p(x)$：每步按建议分布提出候选状态 $x'$，以接受概率 $\min(1,\,p(x')/p(x))$ 决定是否接受。下面在 10 个离散位置上叠加两个高斯峰作为目标分布，观察样本直方图如何随步数逼近目标曲线。</p>
+    <div class="param-row">
+      <label>峰 1 位置 <input type="range" id="mcMu1" min="0" max="9" step="1" value="2"><span class="rv" id="mcMu1Val">2</span></label>
+      <label>峰 2 位置 <input type="range" id="mcMu2" min="0" max="9" step="1" value="7"><span class="rv" id="mcMu2Val">7</span></label>
+      <label>峰 2 权重 <input type="range" id="mcW2" min="0.1" max="0.9" step="0.05" value="0.5"><span class="rv" id="mcW2Val">0.50</span></label>
+      <label>建议步长 <input type="number" id="mcStep" value="1" step="1" min="1" max="3"></label>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="mcPlay">▶ 开始采样</button>
+      <button class="btn ghost" id="mcReset">重置</button>
+      <span class="stat">样本数：<b id="mcN">0</b></span>
+      <span class="stat">接受率：<b id="mcAcc">—</b></span>
+    </div>
+    <canvas id="mcCanvas" width="720" height="280" style="margin-top:14px;"></canvas>
+    <div class="note">蓝色柱为已采样本的频率，灰色虚线为目标分布 $p(x)$。链的平稳分布等于目标分布，因此样本足够多时直方图应贴近虚线；建议步长过大易拒绝、过小则混合慢。</div>
+    <div class="analysis" id="mcAnalyze">采样后这里给出样本分布与目标分布的 L1 距离、样本均值、众数一致性与接受率解读。</div>
+  </div>
+</section>
+
+<!-- 11. 演示 5：PageRank -->
+<section id="sec-demo5">
+  <h2 class="reveal">十一、交互演示 5：PageRank · 网页随机游走</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">马尔科夫链 · 平稳分布即排名</span><h3>4 个网页间随机跳转，访问占比收敛到 PageRank</h3></div>
+    <p>四个网页 $A,B,C,D$ 的链接关系见下图（箭头表示可跳转）。到达某网页后，在其出链中等概率选择下一站。点击“游走一步”观察光点移动；条形图为实际访问占比，“理论”一列是平稳分布（即 PageRank）。</p>
+    <div class="note"><strong>背景介绍：</strong>PageRank 由 Brin 与 Page 于 1998 年提出，是 Google 早期网页排序的核心思想：把全网看成一张有向图，模拟一位浏览者在链接间随机游走，其长期停留在某网页的概率即该网页的重要性权重。被更多高权重页面链接的页面，平稳占比更高。本演示用四个网页复刻这一“图上随机游走 → 平稳分布 → 排名”的对应关系。</div>
+    <div class="param-row">
+      <label>沿链接跳转概率 $\alpha$（阻尼系数）：</label>
+      <input type="range" id="prAlpha" min="0.5" max="1" step="0.05" value="1">
+      <span class="rv" id="prAlphaVal">1.00</span>
+      <span class="note" style="margin:0;padding:8px 12px;">$\alpha<1$ 时以 $1-\alpha$ 概率均匀随机跳转任意网页（对应 PageRank 的阻尼项），可对比排名如何变化。</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="prStep">游走一步</button>
+      <button class="btn secondary" id="prAuto">自动游走</button>
+      <button class="btn ghost" id="prReset">重置</button>
+      <span class="stat">步数：<b id="prN">0</b></span>
+    </div>
+    <svg viewBox="0 0 320 250" id="prSvg" aria-label="网页链接图"></svg>
+    <div style="margin-top:14px;">
+      <div class="freq-row"><span class="label">A</span><div class="freq-bar-bg"><div class="freq-bar" id="prBar0" style="background:#4a90d9;width:0%"></div></div><span class="val" id="prVal0">0.000</span></div>
+      <div class="freq-row"><span class="label">B</span><div class="freq-bar-bg"><div class="freq-bar" id="prBar1" style="background:#2c8a8a;width:0%"></div></div><span class="val" id="prVal1">0.000</span></div>
+      <div class="freq-row"><span class="label">C</span><div class="freq-bar-bg"><div class="freq-bar" id="prBar2" style="background:#6b7fd7;width:0%"></div></div><span class="val" id="prVal2">0.000</span></div>
+      <div class="freq-row"><span class="label">D</span><div class="freq-bar-bg"><div class="freq-bar" id="prBar3" style="background:#d99a4a;width:0%"></div></div><span class="val" id="prVal3">0.000</span></div>
+    </div>
+    <div class="note">长期访问占比逼近理论 PageRank——这正是“求马尔科夫链平稳分布”在搜索引擎中的经典应用。</div>
+    <div class="analysis" id="prAnalyze">游走后这里给出各网页访问占比、理论 PageRank、偏差与排名结论。</div>
+  </div>
+</section>
+
+<!-- 12. 演示 6：概念例子 · 顾客流失 -->
+<section id="sec-demo6">
+  <h2 class="reveal">十二、易理解的交互例子：咖啡店顾客在两品牌间流转</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">生活例子 · 两状态链</span><h3>常客下次会留在本店还是转到隔壁？</h3></div>
+    <p>把顾客简化为两个状态：<span class="term">甲店</span>、<span class="term">乙店</span>。一位顾客每次消费后，按下面的概率决定下次去哪一家；本轮盘赌抽样只看“当前在哪家”，不看更早去过哪——这就是最简单的马尔科夫链。</p>
+    <div class="note"><strong>背景介绍：</strong>品牌转换（brand switching）是运筹与营销分析中的经典两状态链：顾客下次选择主要受上一次消费体验影响，留存率与流失率共同决定长期市场份额。由转移矩阵可解析求出两家店的长期份额，是客户留存分析、复购预测与促销效果评估的简化模型；对比不同留存概率，即可直观看到口碑或优惠对长期份额的作用。</div>
+    <table class="matrix" id="cfMatrix">
+      <tr><th>本轮 \ 下次</th><th>→ 甲店</th><th>→ 乙店</th></tr>
+      <tr><th>甲店</th><td><input value="0.8" type="number" step="0.05" min="0"></td><td><input value="0.2" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>乙店</th><td><input value="0.3" type="number" step="0.05" min="0"></td><td><input value="0.7" type="number" step="0.05" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：行是<strong>本轮所在店铺</strong>，列是<strong>下次消费店铺</strong>，元素 $p_{ij}=P(\text{下次去 }j\mid\text{本轮在 }i)$。例如“甲店 × 乙店” $=0.2$，表示本轮在甲店、下次转到乙店的概率；对角元 $p_{\text{甲,甲}}=0.8$ 表示留在甲店的回头客比例。每行概率之和为 1。</div>
+    <div class="controls">
+      <button class="btn" id="cfStep">消费一次（走一步）</button>
+      <button class="btn secondary" id="cfAuto">自动连续流转</button>
+      <button class="btn ghost" id="cfReset">重置</button>
+      <span class="stat">已消费：<b id="cfN">0</b> 次</span>
+      <span class="stat">当前：<b id="cfCur">甲店</b></span>
+    </div>
+    <div class="freq-row"><span class="label">甲店</span><div class="freq-bar-bg"><div class="freq-bar" id="cfBar0" style="background:#4a90d9;width:0%"></div></div><span class="val" id="cfVal0">0.000</span></div>
+    <div class="freq-row"><span class="label">乙店</span><div class="freq-bar-bg"><div class="freq-bar" id="cfBar1" style="background:#2c8a8a;width:0%"></div></div><span class="val" id="cfVal1">0.000</span></div>
+    <div class="note">长期看，顾客落在两家店的比例会稳定到平稳分布。修改转移概率后重新流转，可对比留存率变化对长期市场份额的影响。</div>
+    <div class="analysis" id="cfAnalyze">流转后这里给出当前频率、理论平稳分布、份额偏差与解读。</div>
+  </div>
+</section>
+
+<!-- 13. 演示 7：应用案例 · 信用评级转移 -->
+<section id="sec-demo7">
+  <h2 class="reveal">十三、可交互的应用案例：债券信用评级的年度转移</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">金融应用 · 状态分类</span><h3>一批债券评级逐年迁移，违约比例如何变化</h3></div>
+    <p>把债券信用等级看作状态：<span class="term">AAA</span>、<span class="term">A</span>、<span class="term">B</span>、<span class="term">D（违约）</span>。每年按评级转移矩阵迁移一次。可通过下方开关切换 <span class="hl">违约 D 是否为吸收态</span>：吸收态下一旦违约不再迁出；非吸收态下违约债券可按矩阵康复迁回健康评级。初始组合中 AAA 占 40%、A 占 40%、B 占 20%。点击按钮逐年推进，观察各等级份额与累计违约比例。</p>
+    <div class="note"><strong>背景介绍：</strong>信用评级转移矩阵（rating migration matrix）是商业银行与评级机构度量信用风险的标准工具：基于历史违约与升降级记录统计各等级的年度迁移概率，即可预测债券组合在未来若干年的评级分布与累计违约损失。把违约设为吸收态，对应“违约后不可恢复”的保守假设；允许康复迁出，则刻画违约后修复重组的现实情形。这是吸收链在金融风控中的典型应用。</div>
+    <table class="matrix" id="ratingMatrix">
+      <tr><th>本年 \ 次年</th><th>AAA</th><th>A</th><th>B</th><th>D</th></tr>
+      <tr><th>AAA</th><td><input value="0.90" type="number" step="0.01" min="0"></td><td><input value="0.08" type="number" step="0.01" min="0"></td><td><input value="0.02" type="number" step="0.01" min="0"></td><td><input value="0.00" type="number" step="0.01" min="0"></td></tr>
+      <tr><th>A</th><td><input value="0.05" type="number" step="0.01" min="0"></td><td><input value="0.85" type="number" step="0.01" min="0"></td><td><input value="0.09" type="number" step="0.01" min="0"></td><td><input value="0.01" type="number" step="0.01" min="0"></td></tr>
+      <tr><th>B</th><td><input value="0.00" type="number" step="0.01" min="0"></td><td><input value="0.10" type="number" step="0.01" min="0"></td><td><input value="0.82" type="number" step="0.01" min="0"></td><td><input value="0.08" type="number" step="0.01" min="0"></td></tr>
+      <tr><th>D</th><td><input value="0.05" type="number" step="0.01" min="0"></td><td><input value="0.15" type="number" step="0.01" min="0"></td><td><input value="0.20" type="number" step="0.01" min="0"></td><td><input value="0.60" type="number" step="0.01" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：行是<strong>本年评级</strong>，列是<strong>次年评级</strong>，元素 $p_{ij}=P(\text{次年为 }j\mid\text{本年为 }i)$。例如“B × D” $=0.08$，表示本年 B 级、次年违约的概率；对角元（如 $p_{\text{AAA,AAA}}=0.90$）表示评级维持不变的概率，离开对角元即评级上调、下调或违约。吸收态模式下 D 行被强制为 $[0,0,0,1]$；非吸收态下 D 行各元素表示违约后康复迁回各健康等级的概率。每行概率之和为 1。</div>
+    <div class="param-row">
+      <label>初始组合占比：AAA <input type="number" id="rtInit0" value="0.40" step="0.05" min="0" max="1"></label>
+      <label>A <input type="number" id="rtInit1" value="0.40" step="0.05" min="0" max="1"></label>
+      <label>B <input type="number" id="rtInit2" value="0.20" step="0.05" min="0" max="1"></label>
+      <label>D 状态：
+        <select id="rtAbsorb">
+          <option value="1">吸收态（违约后不再迁出）</option>
+          <option value="0">非吸收态（违约后可康复迁出）</option>
+        </select>
+      </label>
+      <span class="note" style="margin:0;padding:8px 12px;">切换 D 是否为吸收态、修改矩阵或初始组合后重置，对比违约累积速度与长期结构的定性差异。</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="rtStep">推进 1 年</button>
+      <button class="btn secondary" id="rtTen">推进 10 年</button>
+      <button class="btn ghost" id="rtReset">重置</button>
+      <span class="stat">已过：<b id="rtN">0</b> 年</span>
+      <span class="stat">违约比例：<b id="rtDef">0.000</b></span>
+    </div>
+    <div class="freq-row"><span class="label">AAA</span><div class="freq-bar-bg"><div class="freq-bar" id="rtBar0" style="background:#4a90d9;width:40%"></div></div><span class="val" id="rtVal0">0.400</span></div>
+    <div class="freq-row"><span class="label">A</span><div class="freq-bar-bg"><div class="freq-bar" id="rtBar1" style="background:#2c8a8a;width:40%"></div></div><span class="val" id="rtVal1">0.400</span></div>
+    <div class="freq-row"><span class="label">B</span><div class="freq-bar-bg"><div class="freq-bar" id="rtBar2" style="background:#d99a4a;width:20%"></div></div><span class="val" id="rtVal2">0.200</span></div>
+    <div class="freq-row"><span class="label">D 违约</span><div class="freq-bar-bg"><div class="freq-bar" id="rtBar3" style="background:#c0392b;width:0%"></div></div><span class="val" id="rtVal3">0.000</span></div>
+    <div class="note">D 为吸收态时，这是一个可约吸收链：长期所有债券最终都会被 D 吸收；若 D 可康复迁出，则链在四个状态间互通，长期趋于一个含违约与健康评级的平稳分布。信用风险模型正是用这类转移矩阵估计不同期限的累计违约概率。</div>
+    <div class="note" id="rtAnalyze"></div>
+  </div>
+</section>
+
+<!-- 14. 演示 8：商品价格走势状态链（黄金 / 原油） -->
+<section id="sec-demo8">
+  <h2 class="reveal">十四、可交互应用案例：黄金与原油价格走势状态链</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">金融应用 · 三态马尔科夫链</span><h3>黄金 / 原油行情在上涨、震荡、下跌间如何转移</h3></div>
+    <p>把每期价格走势归为 <span class="term">上涨 U</span>、<span class="term">震荡 M</span>、<span class="term">下跌 D</span> 三种状态，$p_{ij}$ 表示本期处于状态 $i$、下期进入状态 $j$ 的经验概率。在一阶马尔科夫近似下，下期行情只由当前状态决定。先选择品种载入默认转移矩阵，可直接修改矩阵元素与初始分布，再逐期推进，观察各行情份额演化、多步转移概率与长期平稳分布。</p>
+    <div class="note"><strong>背景介绍：</strong>金融市场常呈现“行情体制（regime）”交替：上涨、盘整、下跌之间按一定概率切换。用三态马尔科夫链刻画体制转移，可估计在当前行情下未来若干期维持上行或转入回落的概率，是市场择时、波动率建模与资产配置中常见的简化模型。黄金偏避险、走势相对偏稳，原油受供需与地缘因素驱动、波动更大，两者默认经验矩阵据此取不同取值。</div>
+    <div class="param-row">
+      <label>品种：
+        <select id="cmGoods">
+          <option value="gold">黄金（避险资产，偏强）</option>
+          <option value="oil">原油（供需驱动，波动更大）</option>
+        </select>
+      </label>
+      <label>初始占比：上涨 <input type="number" id="cmInit0" value="0.34" step="0.05" min="0" max="1"></label>
+      <label>震荡 <input type="number" id="cmInit1" value="0.33" step="0.05" min="0" max="1"></label>
+      <label>下跌 <input type="number" id="cmInit2" value="0.33" step="0.05" min="0" max="1"></label>
+    </div>
+    <table class="matrix" id="commodityMatrix">
+      <tr><th>本期 \ 下期</th><th>上涨 U</th><th>震荡 M</th><th>下跌 D</th></tr>
+      <tr><th>上涨 U</th><td><input value="0.55" type="number" step="0.01" min="0"></td><td><input value="0.30" type="number" step="0.01" min="0"></td><td><input value="0.15" type="number" step="0.01" min="0"></td></tr>
+      <tr><th>震荡 M</th><td><input value="0.25" type="number" step="0.01" min="0"></td><td><input value="0.50" type="number" step="0.01" min="0"></td><td><input value="0.25" type="number" step="0.01" min="0"></td></tr>
+      <tr><th>下跌 D</th><td><input value="0.20" type="number" step="0.01" min="0"></td><td><input value="0.35" type="number" step="0.01" min="0"></td><td><input value="0.45" type="number" step="0.01" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：行是<strong>本期行情状态</strong>，列是<strong>下期行情状态</strong>，元素 $p_{ij}=P(\text{下期为 }j\mid\text{本期为 }i)$。例如“上涨 × 下跌” $=0.15$，表示本期上涨、下期转跌的概率；对角元 $p_{UU}=0.55$ 表示上涨行情延续到下期的概率，对角值越大行情越黏着。切换黄金/原油品种时，矩阵会换成对应品种的默认经验概率；每行概率之和为 1。</div>
+    <div class="controls">
+      <button class="btn" id="cmStep">推进 1 期</button>
+      <button class="btn secondary" id="cmTen">推进 10 期</button>
+      <button class="btn ghost" id="cmReset">重置</button>
+      <span class="stat">已过：<b id="cmN">0</b> 期</span>
+    </div>
+    <div class="freq-row"><span class="label">上涨</span><div class="freq-bar-bg"><div class="freq-bar" id="cmBar0" style="background:#4a90d9;width:34%"></div></div><span class="val" id="cmVal0">0.340</span></div>
+    <div class="freq-row"><span class="label">震荡</span><div class="freq-bar-bg"><div class="freq-bar" id="cmBar1" style="background:#2c8a8a;width:33%"></div></div><span class="val" id="cmVal1">0.330</span></div>
+    <div class="freq-row"><span class="label">下跌</span><div class="freq-bar-bg"><div class="freq-bar" id="cmBar2" style="background:#c0392b;width:33%"></div></div><span class="val" id="cmVal2">0.330</span></div>
+    <div class="note">三状态互通时，无论初始组合如何，份额都会趋于同一平稳分布；矩阵中“自我延续概率”越高，对应行情越容易维持。若把某一状态行改为 $p_{ii}=1$，它就成为吸收态，可进一步建模单边停滞等极端情形。</div>
+    <div class="note" id="cmAnalyze"></div>
+  </div>
+</section>
+
+<!-- 15. 演示 9：策略演化与循环博弈（石头剪刀布 / 鹰鸽报复者） -->
+<section id="sec-demo9">
+  <h2 class="reveal">十五、可交互应用案例：策略演化与循环博弈（石头剪刀布 / 鹰—鸽—报复者）</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">演化博弈 · 三策略马尔科夫链</span><h3>石头剪刀布出招循环 · 鹰—鸽—报复者策略种群演化</h3></div>
+    <div class="note">
+      <strong>案例背景（鹰—鸽—报复者，演化博弈经典模型）：</strong>这是 Maynard Smith 鹰鸽博弈（Hawk-Dove Game）的三策略扩展，广泛用于多智能体竞争、资源分配与策略演化分析。群体中的每个智能体在争夺同一资源时可采用三种策略：
+      <br>· <span class="term">鹰（H，Hawk）</span>：激进型，主动发起冲突；与同类鹰争斗时两败俱伤、承担较高受伤代价，战胜对手则独占资源；
+      <br>· <span class="term">鸽（D，Dove）</span>：温和型，只做威慑展示、不主动打斗；遇到鹰直接退让、放弃资源，两只鸽相遇则平分资源；
+      <br>· <span class="term">报复者（R，Retaliator）</span>：条件策略，平时像鸽一样和平合作，一旦遭到鹰的进攻就立即反击，因此与鹰冲突时损失较小、与鸽相处时互利。
+      <br>每轮博弈后，个体比较自身与他人的平均收益，以一定概率模仿收益更高者的策略，从而在策略间切换。本演示把“当前采用哪种策略”建模为马尔科夫链：$p_{ij}$ 表示本期用策略 $i$、下期模仿改为策略 $j$ 的概率，<strong>这里切换的是决策策略、不是个体本身变成别的物种</strong>，含义清晰。长期来看，种群各策略占比趋于链的平稳分布；若某一策略是演化稳定策略（ESS），种群最终可能只剩它一种；若几种策略互相制约，则形成两策略或三策略共存的均衡。
+      <br><strong>突变率（探索率）：</strong>现实中策略并非只靠模仿，还存在随机试探、变异或噪声——个体以小概率 $\mu$ 不按收益、随机切换到任一策略。加入突变后有效转移为 $Q_{ij}=(1-\mu)p_{ij}+\mu/3$；$\mu$ 越大，弱势策略越难被单一策略彻底吞并，长期平稳分布也更接近均匀、策略多样性更强。
+    </div>
+    <p>石头剪刀布案例则把对手每一招看作状态，$p_{ij}$ 表示上一局出 $i$、下一局出 $j$ 的习惯概率。先选择案例载入默认转移矩阵，可直接修改矩阵元素与初始分布，再逐期推进；下方曲线记录三种策略（招数）占比随步数的演化。</p>
+    <div class="param-row">
+      <label>案例：
+        <select id="rcGame">
+          <option value="rps">石头剪刀布（对手出招）</option>
+          <option value="hdr">鹰—鸽—报复者（策略演化）</option>
+        </select>
+      </label>
+      <label>初始占比：<span id="rcLab0">石头</span> <input type="number" id="rcInit0" value="0.34" step="0.05" min="0" max="1"></label>
+      <label><span id="rcLab1">布</span> <input type="number" id="rcInit1" value="0.33" step="0.05" min="0" max="1"></label>
+      <label><span id="rcLab2">剪刀</span> <input type="number" id="rcInit2" value="0.33" step="0.05" min="0" max="1"></label>
+      <label>突变率 $\mu$：<input type="range" id="rcMut" min="0" max="0.20" step="0.01" value="0"> <span id="rcMutVal">0.00</span></label>
+    </div>
+    <table class="matrix" id="rcMatrix">
+      <tr><th>本期 \ 下期</th><th id="rcH0">石头</th><th id="rcH1">布</th><th id="rcH2">剪刀</th></tr>
+      <tr><th id="rcR0">石头</th><td><input value="0.50" type="number" step="0.01" min="0"></td><td><input value="0.30" type="number" step="0.01" min="0"></td><td><input value="0.20" type="number" step="0.01" min="0"></td></tr>
+      <tr><th id="rcR1">布</th><td><input value="0.20" type="number" step="0.01" min="0"></td><td><input value="0.50" type="number" step="0.01" min="0"></td><td><input value="0.30" type="number" step="0.01" min="0"></td></tr>
+      <tr><th id="rcR2">剪刀</th><td><input value="0.30" type="number" step="0.01" min="0"></td><td><input value="0.20" type="number" step="0.01" min="0"></td><td><input value="0.50" type="number" step="0.01" min="0"></td></tr>
+    </table>
+    <div class="note">矩阵读法：行是<strong>当前策略（招数）</strong>，列是<strong>下一策略（招数）</strong>，元素 $p_{ij}=P(\text{下一为 }j\mid\text{当前为 }i)$。对角元 $p_{ii}$ 表示坚持原策略、不切换的概率；非对角元是模仿/切换到其他策略的流动概率。鹰鸽报复者案例中，$p_{H,D}$ 表示本期用鹰、下期模仿改为鸽的概率；石头剪刀布中沿相克方向的非对角元对应转入被克制的一招。切换案例时状态名与默认概率同步替换；每行概率之和为 1。</div>
+    <div class="controls">
+      <button class="btn" id="rcStep">推进 1 步</button>
+      <button class="btn secondary" id="rcTen">推进 10 步</button>
+      <button class="btn ghost" id="rcReset">重置</button>
+      <span class="stat">已过：<b id="rcN">0</b> 步</span>
+    </div>
+    <div class="param-row" id="rcPresetRow">
+      <span class="note" style="margin:0;padding:8px 12px;">一键载入预设转移矩阵：</span>
+      <button class="btn" id="rcPresetH">单策略 · 鹰占领</button>
+      <button class="btn" id="rcPresetD">单策略 · 鸽占领</button>
+      <button class="btn" id="rcPresetR">单策略 · 报复者占领</button>
+      <button class="btn secondary" id="rcPresetC">两策略 · 鹰鸽共存</button>
+      <button class="btn secondary" id="rcPresetT">三策略 · 三者共存</button>
+    </div>
+    <div class="freq-row"><span class="label" id="rcBarLab0">石头</span><div class="freq-bar-bg"><div class="freq-bar" id="rcBar0" style="background:#4a90d9;width:34%"></div></div><span class="val" id="rcVal0">0.340</span></div>
+    <div class="freq-row"><span class="label" id="rcBarLab1">布</span><div class="freq-bar-bg"><div class="freq-bar" id="rcBar1" style="background:#2c8a8a;width:33%"></div></div><span class="val" id="rcVal1">0.330</span></div>
+    <div class="freq-row"><span class="label" id="rcBarLab2">剪刀</span><div class="freq-bar-bg"><div class="freq-bar" id="rcBar2" style="background:#d99a4a;width:33%"></div></div><span class="val" id="rcVal2">0.330</span></div>
+    <canvas id="rcCanvas" width="720" height="260" style="margin-top:14px;"></canvas>
+    <div class="note">曲线为三种策略（招数）占比随演化步数的轨迹。五套预设分别把演化推向：只剩鹰 / 只剩鸽 / 只剩报复者（单策略占领）、鹰与鸽共存（报复者流失）、三者对称共存；对角“自我延续概率”越大，策略越黏着。<strong>突变率 $\mu$</strong> 模拟随机试探与噪声：$\mu=0$ 时按原矩阵纯模仿演化；调大 $\mu$ 后每代有小概率随机切换策略，弱势策略不易被彻底淘汰，稳态更接近均匀、多样性更强；调整 $\mu$ 后会从初始分布重新开始演化，便于对比不同突变率下的稳态结构。三类结局：某一策略对角元接近 1、其余流向它 → 单策略占领；两种策略双向流动、第三种持续流失 → 两策略共存；三者都有适度切换通道、无绝对优势 → 三策略共存。</div>
+    <div class="note" id="rcAnalyze"></div>
+  </div>
+</section>
+
+<!-- 16. 课堂练习 -->
+<section id="sec-exercise">
+  <h2 class="reveal">十六、课堂练习（含详解）</h2>
+  <div class="card reveal">
+    <p>练习 1–4 可用 Python + NumPy 在 20–40 分钟内完成；练习 5–7 为课堂手算题。每道题都附有可折叠的详细解答过程。</p>
+
+    <h3>练习 1：天气链蒙特卡洛模拟（基础 · 编程）</h3>
+    <p>给定转移矩阵 $P$，模拟 $T=10000$ 天的天气序列，统计各状态频率，并与解析平稳分布对比。</p>
+<pre><code>import numpy as np
+
+P = np.array([[0.7, 0.2, 0.1],
+              [0.4, 0.4, 0.2],
+              [0.2, 0.3, 0.5]])
+states = [0, 1, 2]
+cur = 0
+counts = np.zeros(3)
+T = 10000
+for _ in range(T):
+    cur = np.random.choice(states, p=P[cur])
+    counts[cur] += 1
+print("模拟频率：", counts / T)</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>由演示 3 可求得平稳分布 $\pi\approx(0.5106,\,0.2766,\,0.2128)$。根据遍历定理与大数定律，$T$ 足够大时模拟频率逼近 $\pi$：晴约 51.1%、阴约 27.7%、雨约 21.3%。样本量较小时波动明显，$T$ 越大偏差越小。</p>
+    </div></details>
+
+    <h3>练习 2：数值求解平稳分布（基础 · 编程）</h3>
+    <p>解线性方程组 $\pi(P-I)=0$ 并归一化；也可用幂迭代 $\pi\leftarrow\pi P$ 逼近。</p>
+<pre><code>N = P.shape[0]
+A = (P - np.eye(N)).T
+A[-1, :] = 1
+b = np.zeros(N); b[-1] = 1
+pi = np.linalg.solve(A, b)
+print("平稳分布：", pi)
+print("校验 πP−π：", np.max(np.abs(pi @ P - pi)))</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>对练习 1 的 $P$，前两行来自 $\pi(P-I)=0$，第三行替换为归一化条件。解得 $\pi=(0.5106,\;0.2766,\;0.2128)$，校验 $\|\pi P-\pi\|_1\approx0$（机器精度内）。若矩阵可约或周期，解可能不唯一或奇异。</p>
+    </div></details>
+
+    <h3>练习 3：两状态链的收敛速度（进阶 · 推导 + 编程）</h3>
+    <p>取 $P=\begin{pmatrix}1-a & a\\ b & 1-b\end{pmatrix}$，解析求平稳分布 $\pi$；再数值迭代 $\pi^{(n)}=\pi^{(0)}P^n$，画出收敛曲线，分析 $a,b$ 对收敛速度的影响。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>由 $\pi P=\pi$ 与归一化：$\pi_1 a=\pi_2 b$，故 $\pi=\left(\frac{b}{a+b},\;\frac{a}{a+b}\right)$。该链次特征值为 $1-a-b$，其绝对值决定收敛速度：$a+b$ 越大特征值越接近 0，收敛越快；$a+b$ 越小收敛越慢。</p>
+    </div></details>
+
+    <h3>练习 4：字符级 bigram 文本生成（进阶 · 编程）</h3>
+    <p>从一段中文语料统计字间转移频率，构造转移字典；给定起始字，按频率轮盘赌抽样生成 50 字，观察连贯性与局限。</p>
+<pre><code>from collections import defaultdict
+import random
+
+corpus = "马尔可夫过程是研究随机状态演化的数学模型。强化学习以马尔可夫决策过程为基础。"
+trans = defaultdict(lambda: defaultdict(int))
+for x, y in zip(corpus, corpus[1:]):
+    trans[x][y] += 1
+
+def next_char(ch):
+    items = list(trans[ch].items())
+    if not items: return random.choice(corpus)
+    words, weights = zip(*items)
+    return random.choices(words, weights=weights)[0]
+
+out = "马"
+for _ in range(50):
+    out += next_char(out[-1])
+print(out)</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>生成结果通常在局部词语上通顺（如“马尔可夫”“状态”），但可能重复拼接或语义断裂，因为模型只看前一个字、没有长程上下文规划。升级为 trigram（看前两字）连贯性会改善，但数据稀疏问题也会加剧。</p>
+    </div></details>
+
+    <h3>练习 5：课堂手算 · 两步转移与分布演化（手算题）</h3>
+    <p>给定两状态链 $P=\begin{pmatrix}0.6 & 0.4\\ 0.2 & 0.8\end{pmatrix}$，初始分布 $\pi^{(0)}=(0.5,\,0.5)$。要求：(1) 手算 $\pi^{(1)},\pi^{(2)}$；(2) 手算 $P^2$；(3) 求平稳分布 $\pi$，并比较 $\pi^{(2)}$ 与 $\pi^{(1)}$ 谁更靠近 $\pi$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1)</strong> $\pi^{(1)}=\pi^{(0)}P=(0.40,\;0.60)$；$\pi^{(2)}=\pi^{(1)}P=(0.36,\;0.64)$。</p>
+      <p><strong>(2)</strong> $P^2=\begin{pmatrix}0.44 & 0.56\\ 0.28 & 0.72\end{pmatrix}$，可用 $\pi^{(2)}=\pi^{(0)}P^2$ 验算。</p>
+      <p><strong>(3)</strong> 由练习 3 公式（$a=0.4,b=0.2$）：$\pi=(1/3,\;2/3)\approx(0.333,\;0.667)$。$\|\pi^{(1)}-\pi\|_1\approx0.133$，$\|\pi^{(2)}-\pi\|_1\approx0.053$，故 $\pi^{(2)}$ 更靠近平稳分布，链在向 $\pi$ 收敛。</p>
+    </div></details>
+
+    <h3>练习 6：手算 C–K 方程与两步转移（手算题）</h3>
+    <p>给定两状态链 $P=\begin{pmatrix}0.5 & 0.5\\ 0.3 & 0.7\end{pmatrix}$，初始分布 $\pi^{(0)}=(1,\,0)$。要求：(1) 用 C–K 方程手算 $P^2$；(2) 手算 $\pi^{(1)}$ 与 $\pi^{(2)}$，并用 $\pi^{(2)}=\pi^{(0)}P^2$ 验算；(3) 求平稳分布 $\pi$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1) 计算 $P^2$（C–K 方程 $p_{ij}^{(2)}=\sum_k p_{ik}p_{kj}$）：</strong></p>
+      <p>第一行：$p_{11}^{(2)}=0.5\times0.5+0.5\times0.3=0.40$；$p_{12}^{(2)}=0.5\times0.5+0.5\times0.7=0.60$。</p>
+      <p>第二行：$p_{21}^{(2)}=0.3\times0.5+0.7\times0.3=0.36$；$p_{22}^{(2)}=0.3\times0.5+0.7\times0.7=0.64$。</p>
+      <p>故 $P^2=\begin{pmatrix}0.40 & 0.60\\ 0.36 & 0.64\end{pmatrix}$。</p>
+      <p><strong>(2) 分布演化：</strong>$\pi^{(1)}=\pi^{(0)}P=(0.5,\;0.5)$；$\pi^{(2)}=\pi^{(1)}P=(0.40,\;0.60)$。验算：$\pi^{(0)}P^2$ 取 $P^2$ 第一行，即 $(0.40,\;0.60)$，一致。</p>
+      <p><strong>(3) 平稳分布：</strong>令 $P=\begin{pmatrix}1-a & a\\ b & 1-b\end{pmatrix}$，其中 $a=0.5,\ b=0.3$，则 $\pi=\left(\frac{b}{a+b},\;\frac{a}{a+b}\right)=\left(\frac{3}{8},\;\frac{5}{8}\right)\approx(0.375,\;0.625)$。</p>
+    </div></details>
+
+    <h3>练习 7：吸收态与链的可约性判断（手算 + 概念）</h3>
+    <p>给定三状态转移矩阵 $P=\begin{pmatrix}1.0 & 0.0 & 0.0\\ 0.2 & 0.6 & 0.2\\ 0.0 & 0.3 & 0.7\end{pmatrix}$。要求：(1) 指出哪个状态是吸收态；(2) 判断状态 2、3 是否互通，整条链是否可约；(3) 定性说明从状态 2 出发，长期停留状态 1、2、3 的概率趋势。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1) 吸收态：</strong>状态 1 满足 $p_{11}=1$、$p_{12}=p_{13}=0$，一旦进入状态 1 便不再离开，故状态 1 是<span class="term">吸收态</span>。</p>
+      <p><strong>(2) 互通与可约性：</strong>状态 2 到 3 有 $p_{23}=0.2>0$，状态 3 到 2 有 $p_{32}=0.3>0$，故 2、3 互通；但从 2、3 可到 1，从 1 无法回到 2、3，状态空间被分成两个闭类：$\{1\}$ 与 $\{2,3\}$ 的瞬态部分，整条链<span class="hl">可约（不可约不成立）</span>。</p>
+      <p><strong>(3) 长期趋势：</strong>2、3 之间反复流转的同时，每一步都有概率滑向吸收态 1；因此长时间后，从状态 2 出发最终被状态 1 吸收的概率趋于 1，长期停留在 2、3 的概率趋于 0。这类链不存在把质量分散到 2、3 的唯一平稳分布，其平稳分布把全部质量放在吸收态 1 上。</p>
+    </div></details>
+
+    <h3>练习 8：马尔可夫性辨析与长期占比（概念 + 手算）</h3>
+    <p>判断下列三个随机过程是否满足马尔可夫性，并说明理由；对第 (3) 小题手算长期状态占比。</p>
+    <ol>
+      <li>明天下雨的概率只取决于今天是否下雨，与前天及更早天气无关。</li>
+      <li>赌徒下一局输赢取决于他当前已经连续赢了多少把（连胜越长越保守下注）。</li>
+      <li>两状态链 $P=\begin{pmatrix}0.6 & 0.4\\ 0.2 & 0.8\end{pmatrix}$，求长期处于状态 2 的比例。</li>
+    </ol>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1) 满足马尔可夫性。</strong>下一状态条件概率只由当前状态决定，历史天气被当前天气概括，符合 $P(X_{n+1}\mid X_n,X_{n-1},\dots)=P(X_{n+1}\mid X_n)$。</p>
+      <p><strong>(2) 不满足马尔可夫性。</strong>下一动作 / 输赢依赖“连胜次数”这一历史统计量，仅凭当前一局的输赢无法确定转移概率，必须保留更长历史，因此当前状态不足以概括过程，需要扩充状态（把连胜次数并入状态）才可能重建马尔可夫模型。</p>
+      <p><strong>(3) 长期占比。</strong>写成标准形式 $P=\begin{pmatrix}1-a & a\\ b & 1-b\end{pmatrix}$，其中 $a=0.4,\ b=0.2$。两状态链平稳分布为 $\pi_1=\frac{b}{a+b},\ \pi_2=\frac{a}{a+b}$，故</p>
+      <p>$$\pi_2=\frac{0.4}{0.4+0.2}=\frac{2}{3}\approx0.667$$</p>
+      <p>即长期约有 66.7% 的时间处于状态 2。该链不可约、非周期，由遍历定理，无论初始分布如何，长期占比都收敛到这一平稳分布。</p>
+    </div></details>
+
+    <div class="note">思考题：为什么周期性链或可约链可能不存在唯一平稳分布？请分别构造一个周期链和一个含两个闭类的可约链，用练习 2 的程序验证解是否唯一。</div>
+  </div>
+</section>
+
+<!-- 拓展阅读：代表性文献 -->
+  <section id="sec-refs">
+  <h2 class="reveal">十七、拓展阅读：代表性文献</h2>
+  <div class="card reveal">
+    <p>以下文献分为「经典奠基」与「近年进展（2021 年以来）」两组，各 2 篇与 3 篇；著录含作者、标题、期刊 / 出版社、卷号、期号、页码与年份，链接均为 DOI 持久标识或 arXiv / 官方存档，可直接访问。</p>
+    <h3>经典奠基文献</h3>
+    <h3>[1] A Tutorial on Hidden Markov Models and Selected Applications in Speech Recognition <span class="badge">经典</span></h3>
+    <p>Rabiner, L. R. (1989). A Tutorial on Hidden Markov Models and Selected Applications in Speech Recognition. <em>Proceedings of the IEEE</em>, 77(2), 257–286. DOI: 10.1109/5.18626.</p>
+    <p><a href="https://doi.org/10.1109/5.18626" target="_blank" rel="noopener">https://doi.org/10.1109/5.18626</a></p>
+    <h3>[2] The PageRank Citation Ranking: Bringing Order to the Web <span class="badge">经典</span></h3>
+    <p>Page, L., Brin, S., Motwani, R., Winograd, T. (1999). The PageRank Citation Ranking: Bringing Order to the Web. <em>Stanford InfoLab Technical Report 1999-66, Stanford University</em>.</p>
+    <p><a href="http://ilpubs.stanford.edu:8090/422/" target="_blank" rel="noopener">http://ilpubs.stanford.edu:8090/422/</a></p>
+    <h3>近年进展（2021 年以来）</h3>
+    <h3>[3] Score-Based Generative Modeling through Stochastic Differential Equations <span class="badge">近年</span></h3>
+    <p>Song, Y., Sohl-Dickstein, J., Kingma, D. P., Kumar, A., Ermon, S., Poole, B. (2021). Score-Based Generative Modeling through Stochastic Differential Equations. <em>International Conference on Learning Representations (ICLR 2021)</em>.</p>
+    <p><a href="https://arxiv.org/abs/2011.13456" target="_blank" rel="noopener">https://arxiv.org/abs/2011.13456</a></p>
+    <h3>[4] Markov Chain Monte Carlo in Practice <span class="badge">近年</span></h3>
+    <p>Jones, G. L., Qin, Q. (2022). Markov Chain Monte Carlo in Practice. <em>Annual Review of Statistics and Its Application</em>, 9(1), 557–578. DOI: 10.1146/annurev-statistics-040220-090158.</p>
+    <p><a href="https://doi.org/10.1146/annurev-statistics-040220-090158" target="_blank" rel="noopener">https://doi.org/10.1146/annurev-statistics-040220-090158</a></p>
+    <h3>[5] Convergence Rates of Metropolis–Hastings Algorithms <span class="badge">近年</span></h3>
+    <p>Brown, A., Jones, G. L. (2024). Convergence Rates of Metropolis–Hastings Algorithms. <em>WIREs Computational Statistics</em>, 16(5), e70002. DOI: 10.1002/wics.70002.</p>
+    <p><a href="https://doi.org/10.1002/wics.70002" target="_blank" rel="noopener">https://doi.org/10.1002/wics.70002</a></p>
+  </div>
+  </section>
+
+</main>
+
+<footer><div class="wrap">硕士生课程《人工智能数学方法（第三季）》· 第一讲 马尔科夫过程与马尔科夫链 · 2026年</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+function readMatrix(tableId){
+  const rows=[...$(tableId).querySelectorAll('tr')].slice(1);
+  return rows.map(tr=>[...tr.querySelectorAll('input')].map(inp=>{
+    let v=parseFloat(inp.value); return isNaN(v)||v<0?0:v;
+  }));
+}
+function normalizeRows(P){
+  return P.map(row=>{const s=row.reduce((a,b)=>a+b,0);return s>0?row.map(x=>x/s):row.map(()=>1/row.length);});
+}
+function solveLinear(A,b){
+  const n=A.length; const M=A.map((row,i)=>[...row,b[i]]);
+  for(let col=0;col<n;col++){
+    let piv=col;
+    for(let r=col+1;r<n;r++) if(Math.abs(M[r][col])>Math.abs(M[piv][col])) piv=r;
+    [M[col],M[piv]]=[M[piv],M[col]];
+    const pv=M[col][col]; if(Math.abs(pv)<1e-12) return null;
+    for(let c=col;c<=n;c++) M[col][c]/=pv;
+    for(let r=0;r<n;r++){ if(r===col) continue; const f=M[r][col]; for(let c=col;c<=n;c++) M[r][c]-=f*M[col][c]; }
+  }
+  return M.map(row=>row[n]);
+}
+function buildStationarySystem(P){
+  const N=P.length; const A=[];
+  for(let j=0;j<N;j++){const row=[];for(let i=0;i<N;i++)row.push(P[i][j]-(i===j?1:0));A.push(row);}
+  A[N-1]=Array(N).fill(1); const b=new Array(N).fill(0); b[N-1]=1;
+  return {A,b};
+}
+function stationaryOf(P){const{A,b}=buildStationarySystem(P);return solveLinear(A,b);}
+
+/* 滚动渐显 */
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 演示 1：天气链 */
+const W={states:['晴','阴','雨'],cur:0,step:0,counts:[0,0,0],timer:null};
+const nodePos=[{x:150,y:55},{x:60,y:190},{x:240,y:190}];
+const nodeColor=['#4a90d9','#9aa5b1','#6b7fd7'];
+function drawWeatherSvg(highlight){
+  const svg=$('weatherSvg');
+  let html='<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#c4d6e4"/></marker></defs>';
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){ if(i===j)continue; const a=nodePos[i],b=nodePos[j];
+    html+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#c4d6e4" stroke-width="2" marker-end="url(#arr)"/>`; }
+  for(let i=0;i<3;i++){const p=nodePos[i];
+    html+=`<circle cx="${p.x}" cy="${p.y}" r="34" fill="${nodeColor[i]}" opacity="${highlight===i?1:.35}"/>`;
+    html+=`<text x="${p.x}" y="${p.y+5}" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">${W.states[i]}</text>`;}
+  svg.innerHTML=html;
+}
+function weatherStep(){
+  const P=normalizeRows(readMatrix('weatherMatrix'));
+  const r=Math.random(); let acc=0,next=0;
+  for(let j=0;j<3;j++){acc+=P[W.cur][j];if(r<=acc){next=j;break;}}
+  W.cur=next; W.step++; W.counts[next]++; renderWeather();
+}
+function renderWeather(){
+  drawWeatherSvg(W.cur);
+  $('wStepCount').textContent=W.step; $('wCur').textContent=W.states[W.cur];
+  const total=W.step||1;
+  const P=normalizeRows(readMatrix('weatherMatrix'));const stat=stationaryOf(P);
+  for(let i=0;i<3;i++){const f=W.counts[i]/total;$(`bar${i}`).style.width=(f*100).toFixed(1)+'%';$(`val${i}`).textContent=f.toFixed(3);}
+  const ana=$('wAnalyze');
+  if(ana){
+    if(W.step===0){ana.innerHTML='点击“开始模拟”后，这里对比样本频率与理论平稳分布。';}
+    else if(stat){
+      const freq=W.counts.map(c=>c/total);
+      const dev=freq.map((f,i)=>Math.abs(f-(stat?stat[i]:0)));
+      const maxDev=Math.max(...dev);
+      const top=stat.indexOf(Math.max(...stat));
+      const selfLoop=P.map(r=>r[r.indexOf(Math.max(...r))]).map((v,i)=>`${W.states[i]}自守概率 ${v.toFixed(2)}`);
+      ana.innerHTML=`数据解读：已模拟 <b>${W.step}</b> 步。当前样本频率为 ${freq.map((f,i)=>`${W.states[i]} ${(f*100).toFixed(1)}%`).join('、')}；理论平稳分布为 ${stat.map((s,i)=>`${W.states[i]} ${(s*100).toFixed(1)}%`).join('、')}。频率与稳态最大偏差 <b>${maxDev.toFixed(3)}</b>：步数越少偏差越大，随步数增加频率向稳态收敛。长期占比最高的天气是 <b>${W.states[top]}</b>；${selfLoop.join('，')}，自守概率越高说明天气延续性越强、转移越“黏滞”。可把对角元改小后重新模拟，观察状态切换是否更频繁。`;
+    }
+  }
+}
+$('wStart').onclick=()=>{if(W.timer){clearInterval(W.timer);W.timer=null;$('wStart').textContent='开始模拟';return;}
+  $('wStart').textContent='暂停';W.timer=setInterval(weatherStep,500);};
+$('wStep').onclick=weatherStep;
+$('wReset').onclick=()=>{clearInterval(W.timer);W.timer=null;$('wStart').textContent='开始模拟';W.cur=0;W.step=0;W.counts=[0,0,0];renderWeather();};
+renderWeather();
+
+/* 演示 2：分布演化 */
+const D={pi:[1,0,0],init:[1,0,0],n:0,timer:null};
+function distStep(){const P=normalizeRows(readMatrix('weatherMatrix'));
+  D.pi=D.pi.map((_,j)=>D.pi.reduce((s,pi,i)=>s+pi*P[i][j],0));D.n++;drawDist();}
+function drawDist(){
+  const canvas=$('distCanvas'),ctx=canvas.getContext('2d');const Wc=canvas.width,Hc=canvas.height;
+  ctx.clearRect(0,0,Wc,Hc);
+  const P=normalizeRows(readMatrix('weatherMatrix'));const stationary=stationaryOf(P);
+  const padL=50,padR=20,padT=20,padB=40,maxN=25;
+  const X=n=>padL+(Wc-padL-padR)*n/maxN; const Y=v=>padT+(Hc-padT-padB)*(1-v);
+  ctx.strokeStyle='#9db4c8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,Hc-padB);ctx.lineTo(Wc-padR,Hc-padB);ctx.stroke();
+  ctx.fillStyle='#51647a';ctx.font='14px sans-serif';
+  for(let v=0;v<=1;v+=0.25){ctx.beginPath();ctx.moveTo(padL,Y(v));ctx.lineTo(Wc-padR,Y(v));ctx.strokeStyle='#e6eef5';ctx.stroke();ctx.fillText(v.toFixed(2),12,Y(v)+5);}
+  for(let n=0;n<=maxN;n+=5)ctx.fillText(n,X(n)-6,Hc-padB+22);
+  ctx.fillText('步数 n',Wc/2-20,Hc-8);
+  if(stationary){for(let i=0;i<3;i++){ctx.setLineDash([5,5]);ctx.strokeStyle=nodeColor[i];ctx.globalAlpha=.5;
+    ctx.beginPath();ctx.moveTo(padL,Y(stationary[i]));ctx.lineTo(Wc-padR,Y(stationary[i]));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}}
+  let pi=[1,0,0];const traces=[pi.slice()];
+  for(let k=0;k<D.n;k++){pi=pi.map((_,j)=>pi.reduce((s,x,i)=>s+x*P[i][j],0));traces.push(pi.slice());}
+  for(let i=0;i<3;i++){ctx.strokeStyle=nodeColor[i];ctx.lineWidth=2.5;ctx.beginPath();
+    traces.forEach((t,k)=>{k===0?ctx.moveTo(X(k),Y(t[i])):ctx.lineTo(X(k),Y(t[i]));});ctx.stroke();}
+  ctx.font='15px sans-serif';
+  ['晴','阴','雨'].forEach((s,i)=>{ctx.fillStyle=nodeColor[i];ctx.fillRect(Wc-110,padT+i*24,14,14);ctx.fillStyle='#1e2f3d';ctx.fillText(s,Wc-88,padT+i*24+12);});
+  $('dN').textContent=D.n;
+  const ana=$('dAnalyze');
+  if(ana){
+    if(!stationary){ana.innerHTML='求解平稳分布失败：矩阵可能存在可约类。';}
+    else{
+      const l1=D.pi.reduce((s,x,i)=>s+Math.abs(x-stationary[i]),0);
+      const conv=l1<0.02;
+      ana.innerHTML=`数据解读：初始分布为 (${D.init.map(x=>x.toFixed(2)).join(', ')})，已演化 <b>${D.n}</b> 步；当前分布 (${D.pi.map(x=>x.toFixed(3)).join(', ')})，理论平稳分布 (${stationary.map(x=>x.toFixed(3)).join(', ')})。两者 L1 距离 $\\|\\pi^{(n)}-\\pi\\|_1=$<b>${l1.toFixed(3)}</b>，${conv?'已基本收敛到平稳分布（距离小于 0.02）。':'尚未收敛，距离仍较大，继续演化后曲线将趋平。'} 对比三种初始分布：若链遍历不可约，无论起点如何，长期都收敛到同一平稳分布，差别只在收敛快慢。`;
+      if(window.MathJax)MathJax.typeset([ana]);
+    }
+  }
+}
+function dSetInit(v){clearInterval(D.timer);D.timer=null;$('dPlay').textContent='▶ 播放演化';D.init=v.slice();D.pi=v.slice();D.n=0;drawDist();}
+$('dPlay').onclick=()=>{if(D.timer){clearInterval(D.timer);D.timer=null;$('dPlay').textContent='▶ 播放演化';return;}
+  $('dPlay').textContent='暂停';D.timer=setInterval(()=>{if(D.n>=25){clearInterval(D.timer);D.timer=null;$('dPlay').textContent='▶ 播放演化';return;}distStep();},300);};
+$('dStep').onclick=distStep;
+$('dInitSun').onclick=()=>dSetInit([1,0,0]);
+$('dInitUni').onclick=()=>dSetInit([1/3,1/3,1/3]);
+$('dInitRain').onclick=()=>dSetInit([0,0,1]);
+$('dReset').onclick=()=>{clearInterval(D.timer);D.timer=null;$('dPlay').textContent='▶ 播放演化';D.pi=D.init.slice();D.n=0;drawDist();};
+drawDist();
+
+/* 演示 3：平稳分布求解 */
+$('normBtn').onclick=()=>{const P=normalizeRows(readMatrix('stationMatrix'));
+  const inputs=$('stationMatrix').querySelectorAll('input');
+  P.forEach((row,i)=>row.forEach((v,j)=>inputs[i*3+j].value=v.toFixed(3)));};
+$('solveBtn').onclick=()=>{
+  const P=normalizeRows(readMatrix('stationMatrix'));const{A,b}=buildStationarySystem(P);const pi=solveLinear(A,b);
+  const box=$('solveResult');
+  if(!pi){box.style.display='block';box.textContent='求解失败：该矩阵可能存在可约类或奇异情形，平稳分布不唯一。';return;}
+  const resid=Math.max(...pi.map((_,j)=>Math.abs(pi.reduce((s,x,i)=>s+x*P[i][j],0)-pi[j])));
+  box.style.display='block';
+  const names=['晴','阴','雨'];const top=pi.indexOf(Math.max(...pi));
+  box.innerHTML='平稳分布 $\\pi=('+pi.map(x=>x.toFixed(4)).join(', ')+')$　｜　校验残差 $\\|\\pi P-\\pi\\|_\\infty='+resid.toExponential(2)+'$<br>解读：长期占比最高的状态是 <b>'+names[top]+'</b>（占 '+(pi[top]*100).toFixed(1)+'%）；残差越小说明解越满足 $\\pi P=\\pi$。若对角元普遍偏大（状态易停留），各状态占比更接近自守倾向；若某行对角元接近 0 且频繁迁出，该状态在稳态占比通常偏低。可修改矩阵后重新求解对比。';
+  if(window.MathJax)MathJax.typeset([box]);
+};
+
+/* 演示 4：bigram 文本生成 */
+const CORPUS="马尔可夫过程是研究随机状态演化的数学模型。人工智能中的强化学习常以马尔可夫决策过程为基础。隐马尔可夫模型用于语音识别与序列标注。大语言模型在局部上下文上也隐含马尔可夫假设。平稳分布描述系统长期的状态占比。黄金价格随避险情绪起伏上涨。原油需求受经济周期影响上下波动。股票指数在乐观与谨慎之间交替切换。汇率贬值升值取决于利率与贸易。债券收益率随市场预期缓慢变化。";
+// transFreq[当前字] = {后继字: 出现次数}
+const transFreq={};
+(function(){for(let i=0;i<CORPUS.length-1;i++){const a=CORPUS[i],b=CORPUS[i+1];
+  if(/[，。、；：！？\s]/.test(b))continue;(transFreq[a]=transFreq[a]||{});transFreq[a][b]=(transFreq[a][b]||0)+1;}})();
+// 当前字的后继分布：[[后继字, 概率], ...]，按概率降序
+function nextDist(ch){
+  const freq=transFreq[ch];if(!freq)return[];
+  const tot=Object.values(freq).reduce((s,x)=>s+x,0);
+  return Object.keys(freq).map(n=>[n,freq[n]/tot]).sort((x,y)=>y[1]-x[1]);
+}
+(function(){const dl=$('genSeedList');if(dl)Object.keys(transFreq).filter(c=>!/[，。、；：！？\s]/.test(c)).forEach(c=>{const o=document.createElement('option');o.value=c;dl.appendChild(o);});})();
+let genText='';
+// 回退：当前字无后继时随机取语料中一个非标点字
+function fallbackChar(){const pool=[...CORPUS].filter(c=>!/[，。、；：！？\s]/.test(c));return pool[Math.floor(Math.random()*pool.length)];}
+function pickNext(ch){
+  const dist=nextDist(ch);
+  if(!dist.length)return fallbackChar();
+  const mode=$('genMode').value;
+  if(mode==='greedy')return dist[0][0];
+  let r=Math.random(),cum=0;
+  for(const [n,p] of dist){cum+=p;if(r<=cum)return n;}
+  return dist[dist.length-1][0];
+}
+// 读取起始字：保留用户输入的首字，不在语料中也不静默替换；仅当输入为空时回退“马”
+function seedChar(){let s=($('genSeed').value||'').trim();if(!s)s='马';return s[0];}
+function seedKnown(s){return nextDist(s).length>0;}
+function renderCands(){
+  const box=$('genCands');if(!box)return;box.innerHTML='';
+  const ch=genText?genText[genText.length-1]:seedChar();
+  const dist=nextDist(ch);
+  if(!genText){box.textContent='（开始生成后，这里显示当前字的后继候选）';return;}
+  if(!dist.length){box.innerHTML=`<span class="note" style="margin:0;padding:4px 8px;">“${ch}”在语料中无可查后继，下一字为随机回退。</span>`;return;}
+  dist.forEach(([n,p])=>{
+    const b=document.createElement('button');
+    b.className='btn ghost';b.style.padding='4px 10px';b.style.fontSize='13px';
+    b.textContent=`${n} ${(p*100).toFixed(0)}%`;
+    b.onclick=()=>{genText+=n;$('genOutput').textContent=genText;genAnalyze();};
+    box.appendChild(b);
+  });
+}
+function genAnalyze(){
+  const ana=$('genAnalyze');if(!ana)return;
+  if(!genText){ana.innerHTML='生成后这里统计文本长度、字符多样性，并说明马尔科夫假设的局限。';renderCands();return;}
+  const chars=[...genText];const uniq=new Set(chars).size;const diversity=uniq/chars.length;
+  const known=chars.filter(c=>nextDist(c).length>0).length;
+  const head=chars[0];const cur=chars[chars.length-1];
+  const headNote=seedKnown(head)
+    ? `起始字“<b>${head}</b>”在语料中有可查的后继转移，序列沿其专属 bigram 分支展开。`
+    : `起始字“<b>${head}</b>”不在语料的转移表中，首个后继为随机回退字；之后若进入语料已覆盖的字，再按对应转移概率抽样。`;
+  const curDist=nextDist(cur);
+  const curNote=curDist.length
+    ? `当前字“<b>${cur}</b>”有 ${curDist.length} 个后继候选，最高概率为“${curDist[0][0]}”（${(curDist[0][1]*100).toFixed(1)}%）。`
+    : `当前字“<b>${cur}</b>”在语料中无后继，下一字将随机回退。`;
+  const modeTxt=$('genMode').value==='greedy'?'贪心模式（每步取最高概率后继）':'随机抽样模式（按后继概率轮盘赌）';
+  ana.innerHTML=`数据解读：已生成 <b>${chars.length}</b> 个字，不同字符 <b>${uniq}</b> 个，字符多样性（去重率）<b>${(diversity*100).toFixed(1)}%</b>；其中 ${known} 个字在语料中有可查的后继转移。${headNote}${curNote}当前为${modeTxt}。由于模型只依据上一个字抽样，生成文本往往局部通顺但偶尔出现短循环或语义脱节——这正是<span class="hl">一阶马尔可夫假设</span>“不顾长程上下文”的局限；更换起始字后序列以新首字重新开始，其后继候选与话题走向随之改变。`;
+  renderCands();
+}
+function genOne(forced){
+  const seed=seedChar();
+  // 起始字已被更换（或序列为空）时，以新首字重新开始，避免沿用旧序列
+  if(!genText||genText[0]!==seed)genText=seed;
+  else genText+=(typeof forced==='string'?forced:pickNext(genText[genText.length-1]));
+  $('genOutput').textContent=genText;genAnalyze();
+}
+$('genChar').onclick=()=>genOne();
+$('genAuto').onclick=()=>{for(let k=0;k<40;k++)genOne();};
+$('genClear').onclick=()=>{genText='';$('genOutput').textContent='点击按钮开始生成……';genAnalyze();};
+$('genSeed').addEventListener('input',()=>{genText='';$('genOutput').textContent='点击按钮开始生成……';genAnalyze();});
+$('genMode').addEventListener('change',()=>{if(genText)genAnalyze();});
+
+/* 演示 5：PageRank */
+const PR={names:['A','B','C','D'],edges:[[1,2],[2,3],[0],[0,1]],cur:0,step:0,counts:[0,0,0,0],timer:null,theory:null,P:null,alpha:1};
+function prBuildQ(){const N=4;const a=PR.alpha;PR.P=Array.from({length:N},(_,i)=>{const row=new Array(N).fill((1-a)/N);const outs=PR.edges[i];outs.forEach(j=>row[j]+=a/outs.length);return row;});PR.theory=stationaryOf(PR.P);}
+prBuildQ();
+const prPos=[{x:70,y:195},{x:250,y:195},{x:160,y:60},{x:70,y:60}];
+const prColor=['#4a90d9','#2c8a8a','#6b7fd7','#d99a4a'];
+function prDrawSvg(){
+  const svg=$('prSvg');
+  let html='<defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#c4d6e4"/></marker></defs>';
+  PR.edges.forEach((outs,i)=>outs.forEach(j=>{const a=prPos[i],b=prPos[j];
+    html+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#c4d6e4" stroke-width="2" marker-end="url(#arr2)"/>`;}));
+  for(let i=0;i<4;i++){const p=prPos[i];
+    html+=`<circle cx="${p.x}" cy="${p.y}" r="28" fill="${prColor[i]}" opacity="${PR.cur===i?1:.4}"/>`;
+    html+=`<text x="${p.x}" y="${p.y+6}" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${PR.names[i]}</text>`;}
+  const p=prPos[PR.cur];html+=`<circle cx="${p.x}" cy="${p.y}" r="8" fill="#fff" stroke="#1e2f3d" stroke-width="2"/>`;
+  svg.innerHTML=html;
+}
+function prStep(){
+  let next;
+  if(Math.random()>PR.alpha){next=Math.floor(Math.random()*4);}
+  else{const outs=PR.edges[PR.cur];next=outs[Math.floor(Math.random()*outs.length)];}
+  PR.cur=next;PR.step++;PR.counts[PR.cur]++;prRender();
+}
+function prRender(){prDrawSvg();$('prN').textContent=PR.step;const total=PR.step||1;
+  for(let i=0;i<4;i++){const f=PR.counts[i]/total;$(`prBar${i}`).style.width=(f*100).toFixed(1)+'%';
+    $(`prVal${i}`).textContent=f.toFixed(3)+' / 理论 '+(PR.theory?PR.theory[i].toFixed(3):'—');}
+  const ana=$('prAnalyze');
+  if(ana){
+    if(PR.step===0){ana.innerHTML='游走后这里对比各网页访问占比与理论 PageRank。';}
+    else if(PR.theory){
+      const freq=PR.counts.map(c=>c/total);
+      const dev=freq.map((f,i)=>Math.abs(f-PR.theory[i]));const maxDev=Math.max(...dev);
+      const order=PR.names.map((n,i)=>({n,i,v:PR.theory[i]})).sort((a,b)=>b.v-a.v);
+      ana.innerHTML=`数据解读：阻尼系数 $\\alpha=${PR.alpha.toFixed(2)}$（以 $${(1-PR.alpha).toFixed(2)}$ 概率均匀跳转）。已游走 <b>${PR.step}</b> 步，访问占比 ${freq.map((f,i)=>`${PR.names[i]} ${(f*100).toFixed(1)}%`).join('、')}；理论 PageRank ${PR.theory.map((s,i)=>`${PR.names[i]} ${(s*100).toFixed(1)}%`).join('、')}，最大偏差 <b>${maxDev.toFixed(3)}</b>。理论排名为 <b>${order.map(o=>o.n).join(' > ')}</b>。当 $\\alpha$ 减小（跳转概率增大）时，纯链接结构带来的排名差距被拉平，孤立/新网页也能分到基础权重；$\\alpha=1$ 时退化为纯随机游走，不可达页面权重可能为 0。可拖动滑块对比排名集中度的变化。`;
+      if(window.MathJax)MathJax.typeset([ana]);
+    }
+  }
+}
+$('prStep').onclick=prStep;
+$('prAuto').onclick=()=>{if(PR.timer){clearInterval(PR.timer);PR.timer=null;$('prAuto').textContent='自动游走';return;}
+  $('prAuto').textContent='暂停';PR.timer=setInterval(prStep,400);};
+$('prReset').onclick=()=>{clearInterval(PR.timer);PR.timer=null;$('prAuto').textContent='自动游走';PR.cur=0;PR.step=0;PR.counts=[0,0,0,0];prRender();};
+$('prAlpha').oninput=e=>{PR.alpha=parseFloat(e.target.value);$('prAlphaVal').textContent=PR.alpha.toFixed(2);prBuildQ();prRender();};
+prRender();
+
+/* 演示 6：概念例子 · 顾客流失（两状态 MC） */
+const CF={names:['甲店','乙店'],cur:0,n:0,counts:[0,0],timer:null};
+function cfP(){return normalizeRows(readMatrix('cfMatrix'));}
+function cfStep(){const P=cfP();const r=Math.random();let acc=0,next=0;
+  for(let j=0;j<2;j++){acc+=P[CF.cur][j];if(r<=acc){next=j;break;}}
+  CF.cur=next;CF.n++;CF.counts[next]++;cfRender();}
+function cfRender(){$('cfN').textContent=CF.n;$('cfCur').textContent=CF.names[CF.cur];
+  const total=CF.n||1;const P=cfP();const stat=stationaryOf(P);
+  for(let i=0;i<2;i++){const f=CF.counts[i]/total;$(`cfBar${i}`).style.width=(f*100).toFixed(1)+'%';$(`cfVal${i}`).textContent=f.toFixed(3);}
+  const ana=$('cfAnalyze');
+  if(ana){
+    if(CF.n===0){ana.innerHTML='流转后这里对比当前频率与理论平稳份额。';}
+    else if(stat){
+      const freq=CF.counts.map(c=>c/total);
+      const dev=freq.map((f,i)=>Math.abs(f-stat[i]));const maxDev=Math.max(...dev);
+      const top=stat.indexOf(Math.max(...stat));
+      ana.innerHTML=`数据解读：已流转 <b>${CF.n}</b> 次，当前频率 ${freq.map((f,i)=>`${CF.names[i]} ${(f*100).toFixed(1)}%`).join('、')}；理论平稳份额 ${stat.map((s,i)=>`${CF.names[i]} ${(s*100).toFixed(1)}%`).join('、')}，最大偏差 <b>${maxDev.toFixed(3)}</b>。长期占优的是 <b>${CF.names[top]}</b>。数学上两状态链平稳份额满足 $\pi_甲 P_{乙\to甲}=\pi_乙 P_{甲\to乙}$；若甲店留存率 $P_{甲\to甲}$ 提高（或乙店流失率 $P_{乙\to甲}$ 降低），甲店长期份额上升，反之下降。修改表格中的转移概率即可验证这一方向关系。`;
+      if(window.MathJax)MathJax.typeset([ana]);
+    }
+  }
+}
+$('cfStep').onclick=cfStep;
+$('cfAuto').onclick=()=>{if(CF.timer){clearInterval(CF.timer);CF.timer=null;$('cfAuto').textContent='自动连续流转';return;}
+  $('cfAuto').textContent='暂停';CF.timer=setInterval(cfStep,450);};
+$('cfReset').onclick=()=>{clearInterval(CF.timer);CF.timer=null;$('cfAuto').textContent='自动连续流转';CF.cur=0;CF.n=0;CF.counts=[0,0];cfRender();};
+cfRender();
+
+/* 演示 7：应用案例 · 信用评级转移（批量分布迭代） */
+const RT={pi:[0.4,0.4,0.2,0],n:0};
+function rtP(){
+  let P=normalizeRows(readMatrix('ratingMatrix'));
+  if($('rtAbsorb').value==='1') P[3]=[0,0,0,1]; // 吸收态：D 不再迁出
+  return P;
+}
+function rtInit(){
+  let a=parseFloat($('rtInit0').value)||0,b=parseFloat($('rtInit1').value)||0,c=parseFloat($('rtInit2').value)||0;
+  const s=a+b+c;if(s<=0){a=0.4;b=0.4;c=0.2;}
+  return [a/s,b/s,c/s,0];
+}
+function rtAdvance(k){
+  const P=rtP();
+  for(let t=0;t<k;t++)RT.pi=RT.pi.map((_,j)=>RT.pi.reduce((s,x,i)=>s+x*P[i][j],0));
+  RT.n+=k;rtRender();}
+function rtRender(){
+  $('rtN').textContent=RT.n;$('rtDef').textContent=RT.pi[3].toFixed(3);
+  const cols=['#4a90d9','#2c8a8a','#d99a4a','#c0392b'];
+  for(let i=0;i<4;i++){$(`rtBar${i}`).style.width=(RT.pi[i]*100).toFixed(1)+'%';$(`rtBar${i}`).style.background=cols[i];$(`rtVal${i}`).textContent=RT.pi[i].toFixed(3);}
+  const names=['AAA','A','B','D'];
+  const top=RT.pi.indexOf(Math.max(...RT.pi.slice(0,3)));
+  const ana=$('rtAnalyze');
+  if(ana){
+    const inv=RT.pi[0]+RT.pi[1];
+    const absorb=$('rtAbsorb').value==='1';
+    const P=rtP();
+    const stat=stationaryOf(P);
+    let modeText;
+    if(absorb){
+      modeText=`当前为<b>吸收态</b>模式：D 行被强制设为 $[0,0,0,1]$，一旦违约便不再迁出。违约份额<b>单调上升并最终趋于 1</b>，AAA/A/B 份额长期趋于 0；这是可约吸收链，不存在把质量分散到健康评级的平稳分布，所有债券只是迁移到 D 的快慢不同。`;
+    }else{
+      const statTxt=stat?stat.map((v,i)=>`${names[i]} ${(v*100).toFixed(1)}%`).join('、'):'不可解';
+      const dLong=stat?stat[3]:null;
+      modeText=`当前为<b>非吸收态</b>模式：D 可按矩阵康复迁出，四状态互通，链长期趋于平稳分布 <b>${statTxt}</b>。违约份额不会升到 1，而是停在均衡值（长期违约 ${dLong==null?'—':(dLong*100).toFixed(1)+'%'}）；当前违约 ${(RT.pi[3]*100).toFixed(1)}% 与长期均衡的差距，反映组合仍在向稳态迁移。若把 D 行康复概率调低，长期违约均衡值会相应抬升。`;
+    }
+    ana.innerHTML=`数据解读：第 ${RT.n} 年，AAA ${(RT.pi[0]*100).toFixed(1)}%、A ${(RT.pi[1]*100).toFixed(1)}%、B ${(RT.pi[2]*100).toFixed(1)}%、违约 ${(RT.pi[3]*100).toFixed(1)}%；投资级（AAA+A）合计 <b>${(inv*100).toFixed(1)}%</b>。当前存量中占比最高的非违约等级为 <b>${names[top]}</b>。${modeText} 调参对比：把 B 行违约概率 $P_{B\to D}$ 调高（或 AAA 行下调概率调高）后重置，可看到违约曲线抬升更快；初始组合越偏向 B 级，早期违约累积也越早。`;
+  }
+}
+function rtSyncDRow(){
+  const absorb=$('rtAbsorb').value==='1';
+  const dInputs=[...$('ratingMatrix').querySelectorAll('tr')].slice(-1)[0].querySelectorAll('input');
+  dInputs.forEach(inp=>inp.disabled=absorb);
+}
+$('rtStep').onclick=()=>rtAdvance(1);
+$('rtTen').onclick=()=>rtAdvance(10);
+$('rtReset').onclick=()=>{RT.pi=rtInit();RT.n=0;rtRender();};
+$('rtAbsorb').onchange=()=>{rtSyncDRow();RT.pi=rtInit();RT.n=0;rtRender();};
+rtSyncDRow();
+rtRender();
+
+/* 演示 8：黄金 / 原油价格三态状态链 */
+const CM={pi:[0.34,0.33,0.33],n:0,goods:'gold'};
+const CM_DEF={
+  gold:[[0.55,0.30,0.15],[0.25,0.50,0.25],[0.20,0.35,0.45]],
+  oil: [[0.40,0.30,0.30],[0.25,0.45,0.30],[0.30,0.30,0.40]]
+};
+const CM_NAMES=['上涨','震荡','下跌'];
+function cmFill(){
+  const P=CM_DEF[CM.goods];
+  const rows=[...document.querySelectorAll('#commodityMatrix tr')].slice(1);
+  rows.forEach((tr,i)=>[...tr.querySelectorAll('input')].forEach((inp,j)=>inp.value=P[i][j].toFixed(2)));
+}
+function cmP(){return normalizeRows(readMatrix('commodityMatrix'));}
+function cmInit(){
+  let a=parseFloat($('cmInit0').value)||0,b=parseFloat($('cmInit1').value)||0,c=parseFloat($('cmInit2').value)||0;
+  const s=a+b+c;if(s<=0){a=0.34;b=0.33;c=0.33;}
+  return [a/s,b/s,c/s];
+}
+function cmAdvance(k){
+  const P=cmP();
+  for(let t=0;t<k;t++)CM.pi=CM.pi.map((_,j)=>CM.pi.reduce((s,x,i)=>s+x*P[i][j],0));
+  CM.n+=k;cmRender();
+}
+function cmRender(){
+  $('cmN').textContent=CM.n;
+  const cols=['#4a90d9','#2c8a8a','#c0392b'];
+  for(let i=0;i<3;i++){$(`cmBar${i}`).style.width=(CM.pi[i]*100).toFixed(1)+'%';$(`cmBar${i}`).style.background=cols[i];$(`cmVal${i}`).textContent=CM.pi[i].toFixed(3);}
+  const ana=$('cmAnalyze');
+  if(ana){
+    const P=cmP();const stat=stationaryOf(P);
+    const fmt=v=>(v*100).toFixed(1)+'%';
+    let statTxt='不可解';let longTop='—';let dLong=null;
+    if(stat){
+      statTxt=stat.map((v,i)=>`${CM_NAMES[i]} ${fmt(v)}`).join('、');
+      longTop=CM_NAMES[stat.indexOf(Math.max(...stat))];
+      dLong=stat[0];
+    }
+    const goodsTxt=CM.goods==='gold'?'黄金（避险资产，上涨行情自我延续性较强）':'原油（供需与地缘驱动，三态切换更频繁）';
+    ana.innerHTML=`数据解读（${goodsTxt}）：第 ${CM.n} 期，上涨 ${fmt(CM.pi[0])}、震荡 ${fmt(CM.pi[1])}、下跌 ${fmt(CM.pi[2])}。各状态自我延续概率为：上涨维持 $p_{UU}=${P[0][0].toFixed(2)}$、震荡维持 $p_{MM}=${P[1][1].toFixed(2)}$、下跌维持 $p_{DD}=${P[2][2].toFixed(2)}$。长期平稳分布为 <b>${statTxt}</b>，最常出现的行情是 <b>${longTop}</b>，长期上涨占比约 ${dLong==null?'—':fmt(dLong)}。当前上涨概率 ${fmt(CM.pi[0])} 与长期上涨占比 ${dLong==null?'—':fmt(dLong)} 的差距，反映组合仍在向稳态迁移；矩阵中自我延续概率越高，对应行情越黏着。对比黄金与原油两套默认矩阵，可见避险品种的上涨延续概率更高、原油在三态间切换更均衡；调高某状态的下行/上行概率后重置，可观察长期行情结构如何偏移。`;
+  }
+}
+$('cmStep').onclick=()=>cmAdvance(1);
+$('cmTen').onclick=()=>cmAdvance(10);
+$('cmReset').onclick=()=>{CM.pi=cmInit();CM.n=0;cmRender();};
+$('cmGoods').onchange=()=>{CM.goods=$('cmGoods').value;cmFill();CM.pi=cmInit();CM.n=0;cmRender();};
+cmFill();
+cmRender();
+
+/* 演示 9：策略演化与循环博弈（石头剪刀布 / 鹰—鸽—报复者） */
+const RC={pi:[0.34,0.33,0.33],n:0,game:'rps',history:[[0.34,0.33,0.33]]};
+const RC_DEF={
+  rps:{names:['石头','布','剪刀'],cols:['#4a90d9','#2c8a8a','#d99a4a'],P:[[0.50,0.30,0.20],[0.20,0.50,0.30],[0.30,0.20,0.50]]},
+  hdr:{names:['鹰','鸽','报复者'],cols:['#c0392b','#2c8a8a','#4a90d9'],P:[[0.70,0.20,0.10],[0.15,0.75,0.10],[0.10,0.10,0.80]]}
+};
+// 五套预设：单策略主导 / 两策略共存 / 三策略共存（行：当前策略；列：下一策略）
+// 各行对角延续概率取较高、对外流出较缓，使占比随步数渐进趋平（约 5 步以后才接近稳态）。
+const RC_PRESET={
+  H:[[0.98,0.01,0.01],[0.14,0.78,0.08],[0.14,0.08,0.78]],   // 鹰主导
+  D:[[0.78,0.14,0.08],[0.01,0.98,0.01],[0.08,0.14,0.78]],   // 鸽主导
+  R:[[0.78,0.08,0.14],[0.08,0.78,0.14],[0.01,0.01,0.98]],   // 报复者主导
+  C:[[0.70,0.27,0.03],[0.27,0.70,0.03],[0.25,0.25,0.50]],   // 鹰、鸽共存；报复者流失
+  T:[[0.80,0.10,0.10],[0.10,0.80,0.10],[0.10,0.10,0.80]]     // 三者对称共存
+};
+function rcFill(){
+  const d=RC_DEF[RC.game];
+  const rows=[...document.querySelectorAll('#rcMatrix tr')].slice(1);
+  rows.forEach((tr,i)=>[...tr.querySelectorAll('input')].forEach((inp,j)=>inp.value=d.P[i][j].toFixed(2)));
+  d.names.forEach((nm,i)=>{$(`rcH${i}`).textContent=nm;$(`rcR${i}`).textContent=nm;$(`rcLab${i}`).textContent=nm;$(`rcBarLab${i}`).textContent=nm;});
+}
+function rcLoadPreset(key){
+  RC.game='hdr';$('rcGame').value='hdr';
+  $('rcMut').value='0';rcMutSync();
+  const d=RC_DEF.hdr;const P=RC_PRESET[key];
+  const rows=[...document.querySelectorAll('#rcMatrix tr')].slice(1);
+  rows.forEach((tr,i)=>[...tr.querySelectorAll('input')].forEach((inp,j)=>inp.value=P[i][j].toFixed(2)));
+  d.names.forEach((nm,i)=>{$(`rcH${i}`).textContent=nm;$(`rcR${i}`).textContent=nm;$(`rcLab${i}`).textContent=nm;$(`rcBarLab${i}`).textContent=nm;});
+  RC.pi=rcInit();RC.n=0;RC.history=[RC.pi.slice()];rcRender();
+}
+function rcP(){
+  const base=normalizeRows(readMatrix('rcMatrix'));
+  const mu=parseFloat($('rcMut').value)||0;
+  if(mu<=0)return base;
+  // 突变混合：Q_ij=(1-μ)p_ij+μ/3，每行仍归一化
+  return base.map(row=>row.map(x=>(1-mu)*x+mu/3));
+}
+function rcInit(){
+  let a=parseFloat($('rcInit0').value)||0,b=parseFloat($('rcInit1').value)||0,c=parseFloat($('rcInit2').value)||0;
+  const s=a+b+c;if(s<=0){a=0.34;b=0.33;c=0.33;}
+  return [a/s,b/s,c/s];
+}
+function rcAdvance(k){
+  const P=rcP();
+  for(let t=0;t<k;t++){RC.pi=RC.pi.map((_,j)=>RC.pi.reduce((s,x,i)=>s+x*P[i][j],0));RC.history.push(RC.pi.slice());}
+  RC.n+=k;rcRender();
+}
+function rcDrawChart(){
+  const cv=$('rcCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const d=RC_DEF[RC.game];const hist=RC.history;
+  const padL=50,padR=20,padT=20,padB=36;
+  const maxN=Math.max(hist.length-1,20);
+  const X=n=>padL+(W-padL-padR)*n/maxN;
+  const Y=v=>padT+(H-padT-padB)*(1-v);
+  ctx.strokeStyle='#9db4c8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,H-padB);ctx.lineTo(W-padR,H-padB);ctx.stroke();
+  ctx.fillStyle='#51647a';ctx.font='14px sans-serif';
+  for(let v=0;v<=1;v+=0.25){ctx.beginPath();ctx.moveTo(padL,Y(v));ctx.lineTo(W-padR,Y(v));ctx.strokeStyle='#e6eef5';ctx.stroke();ctx.fillText(v.toFixed(2),12,Y(v)+5);}
+  for(let n=0;n<=maxN;n+=5)ctx.fillText(n,X(n)-6,H-padB+22);
+  ctx.fillText('演化步数',W/2-24,H-8);
+  for(let i=0;i<3;i++){ctx.strokeStyle=d.cols[i];ctx.lineWidth=2.5;ctx.beginPath();
+    hist.forEach((t,k)=>{k===0?ctx.moveTo(X(k),Y(t[i])):ctx.lineTo(X(k),Y(t[i]));});ctx.stroke();}
+  d.names.forEach((s,i)=>{ctx.fillStyle=d.cols[i];ctx.fillRect(W-120,padT+i*24,14,14);ctx.fillStyle='#1e2f3d';ctx.fillText(s,W-98,padT+i*24+12);});
+}
+function rcRender(){
+  const d=RC_DEF[RC.game];const names=d.names;
+  $('rcN').textContent=RC.n;
+  for(let i=0;i<3;i++){$(`rcBar${i}`).style.width=(RC.pi[i]*100).toFixed(1)+'%';$(`rcBar${i}`).style.background=d.cols[i];$(`rcVal${i}`).textContent=RC.pi[i].toFixed(3);}
+  rcDrawChart();
+  const ana=$('rcAnalyze');
+  if(ana){
+    const P=rcP();const stat=stationaryOf(P);
+    const fmt=v=>(v*100).toFixed(1)+'%';
+    let statTxt='不可解';let longTop='—';
+    if(stat){
+      statTxt=stat.map((v,i)=>`${names[i]} ${fmt(v)}`).join('、');
+      const mx=Math.max(...stat);const spread=mx-Math.min(...stat);
+      longTop=spread<1e-3?'三者相当':names[stat.indexOf(mx)];
+    }
+    const keep=names.map((nm,i)=>`${nm}维持 $p_{${i}${i}}=${P[i][i].toFixed(2)}$`).join('、');
+    // 相变识别：阈值 7%（占比低于该值视为被边缘化/淘汰）
+    const eps=0.07;const alive=RC.pi.map((x,i)=>x>eps?i:-1).filter(i=>i>=0);
+    let phaseTxt,mechTxt;
+    if(alive.length===1){
+      const w=names[alive[0]];
+      phaseTxt=`<b>单策略占领（只剩 ${w}）</b>`;
+      mechTxt=`该策略对角留存概率高，其余策略持续向它单向流动、缺少回流通道，长期被淘汰，对应演化稳定策略（ESS）。`;
+    }else if(alive.length===2){
+      phaseTxt=`<b>两策略共存（${alive.map(i=>names[i]).join('、')} 留存）</b>`;
+      mechTxt=`两种存活策略之间存在双向模仿转移、收益互相支撑；第三种策略向外流失概率大，占比被压到阈值以下，无法长期维持。`;
+    }else{
+      phaseTxt=`<b>三策略共存（${names.join('、')} 同时存在）</b>`;
+      mechTxt=`三个策略之间都有适度的切换通道，没有策略拥有绝对优势，策略间形成动态流动，种群长期维持多策略均衡。`;
+    }
+    const caseTxt=RC.game==='rps'
+      ?'石头剪刀布中三招循环相克，对手习惯由出招转移矩阵刻画；长期各招占比反映对手的出招偏向。'
+      :'鹰鸽报复者为演化博弈模型：个体按收益模仿切换策略，转移矩阵刻画策略间的流动；最终种群结构即链的平稳分布。';
+    const mu=parseFloat($('rcMut').value)||0;
+    const muTxt=mu>0.001
+      ?`当前突变率 $\\mu=${mu.toFixed(2)}$：有效转移 $Q_{ij}=(1-\\mu)p_{ij}+\\mu/3$。随机试探为弱势策略保留了回流通道，使其不易被单一策略彻底淘汰；长期平稳分布被拉向均匀，$\\mu$ 越大，弱势策略占比越高、策略多样性越强。`
+      :'当前突变率 $\\mu=0$：个体只按原转移矩阵模仿切换，无随机试探，收敛到稳态最快。';
+    ana.innerHTML=`数据解读（${RC.game==='rps'?'石头剪刀布':'鹰—鸽—报复者'}）：第 ${RC.n} 步，${names.map((nm,i)=>`${nm} ${fmt(RC.pi[i])}`).join('、')}。各策略自我延续概率：${keep}。长期平稳分布为 <b>${statTxt}</b>，占比最高的是 <b>${longTop}</b>。${caseTxt}<br>当前演化相：${phaseTxt}。机理：${mechTxt}判相条件为末代占比高于 ${(eps*100).toFixed(0)}% 视为留存，低于该值视为被淘汰。${muTxt}对角延续概率越高策略越黏着；把某行改为 $p_{ii}=1$ 则该策略成为吸收态，其余策略被其吞并。调参建议：想看到单策略占领，载入对应预设或把目标策略对角元调到 0.95 以上、其余流向它；想看到两策略共存，令两种策略双向流动、第三种向外流失；想看到三策略共存，使三者对角元维持在 0.7~0.8、互相保留少量转移；调大突变率可提高弱势策略占比、使稳态更接近均匀。`;
+    if(window.MathJax&&MathJax.typeset)MathJax.typeset([ana]);
+  }
+}
+$('rcStep').onclick=()=>rcAdvance(1);
+$('rcTen').onclick=()=>rcAdvance(10);
+$('rcReset').onclick=()=>{RC.pi=rcInit();RC.n=0;RC.history=[RC.pi.slice()];rcRender();};
+$('rcPresetH').onclick=()=>rcLoadPreset('H');
+$('rcPresetD').onclick=()=>rcLoadPreset('D');
+$('rcPresetR').onclick=()=>rcLoadPreset('R');
+$('rcPresetC').onclick=()=>rcLoadPreset('C');
+$('rcPresetT').onclick=()=>rcLoadPreset('T');
+function rcMutSync(){$('rcMutVal').textContent=(parseFloat($('rcMut').value)||0).toFixed(2);}
+function rcSyncPresetVis(){$('rcPresetRow').style.display=RC.game==='hdr'?'':'none';}
+$('rcMut').addEventListener('input',()=>{rcMutSync();RC.pi=rcInit();RC.n=0;RC.history=[RC.pi.slice()];rcRender();});
+$('rcGame').onchange=()=>{RC.game=$('rcGame').value;rcFill();$('rcMut').value='0';rcMutSync();rcSyncPresetVis();RC.pi=rcInit();RC.n=0;RC.history=[RC.pi.slice()];rcRender();};
+rcMutSync();
+rcFill();
+rcSyncPresetVis();
+rcRender();
+
+/* 演示 10：MCMC Metropolis 采样 */
+const MC={N:10,x:5,counts:new Array(10).fill(0),n:0,accept:0,timer:null,target:new Array(10).fill(0)};
+function mcTarget(){
+  const mu1=parseFloat($('mcMu1').value),mu2=parseFloat($('mcMu2').value),w2=parseFloat($('mcW2').value),sig=1.5;
+  const raw=[];
+  for(let x=0;x<MC.N;x++){
+    const g1=Math.exp(-(x-mu1)*(x-mu1)/(2*sig*sig));
+    const g2=Math.exp(-(x-mu2)*(x-mu2)/(2*sig*sig));
+    raw.push((1-w2)*g1+w2*g2);
+  }
+  const s=raw.reduce((a,b)=>a+b,0);MC.target=raw.map(v=>v/s);
+}
+function mcStep(){
+  mcTarget();
+  const step=parseInt($('mcStep').value)||1;
+  const delta=Math.floor(Math.random()*(2*step+1))-step;
+  let y=MC.x+delta; if(y<0)y=0; if(y>=MC.N)y=MC.N-1;
+  if(y===MC.x){MC.counts[y]++;MC.n++;mcRender();return;}
+  const acc=Math.min(1,MC.target[y]/(MC.target[MC.x]||1e-12));
+  if(Math.random()<acc){MC.x=y;MC.accept++;}
+  MC.counts[MC.x]++;MC.n++;mcRender();
+}
+function mcRender(){
+  mcTarget();
+  const cv=$('mcCanvas'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height,pad=34;
+  ctx.clearRect(0,0,W,H);
+  const bw=(W-2*pad)/MC.N;
+  ctx.strokeStyle='#e6edf3';ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){const y=H-pad-(H-2*pad)*g/4;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  // 样本柱
+  for(let x=0;x<MC.N;x++){
+    const f=MC.n?MC.counts[x]/MC.n:0;
+    const h=(H-2*pad)*f;
+    ctx.fillStyle='#2f6db3';ctx.fillRect(pad+x*bw+bw*0.15,H-pad-h,bw*0.7,h);
+    ctx.fillStyle='#51647a';ctx.font='12px sans-serif';ctx.fillText(x,pad+x*bw+bw*0.3,H-pad+18);
+  }
+  // 目标虚线
+  ctx.strokeStyle='#9aa7b5';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+  for(let x=0;x<MC.N;x++){const px=pad+x*bw+bw/2,py=H-pad-(H-2*pad)*MC.target[x];x?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.stroke();ctx.setLineDash([]);
+  $('mcN').textContent=MC.n;
+  $('mcAcc').textContent=MC.n?(MC.accept/MC.n).toFixed(2):'—';
+  const ana=$('mcAnalyze');
+  if(ana){
+    if(MC.n===0){ana.innerHTML='点击“开始采样”，观察样本直方图向目标分布靠拢。';return;}
+    const freq=MC.counts.map(c=>c/MC.n);
+    const l1=freq.reduce((s,f,x)=>s+Math.abs(f-MC.target[x]),0);
+    const mean=freq.reduce((s,f,x)=>s+f*x,0);
+    const tMode=MC.target.indexOf(Math.max(...MC.target));
+    const sMode=freq.indexOf(Math.max(...freq));
+    ana.innerHTML=`数据解读：已采样 <b>${MC.n}</b> 步，接受率 <b>${(MC.accept/MC.n).toFixed(2)}</b>，样本均值 ${mean.toFixed(2)}，样本众数为位置 ${sMode}，目标众数为位置 ${tMode}，样本分布与目标分布 L1 距离 <b>${l1.toFixed(3)}</b>。L1 距离随步数下降说明链的经验分布在逼近平稳分布；接受率过高（接近 1）通常意味着建议步长太小、混合慢，过低则建议步长太大、频繁被拒。调整峰位或峰权重后重置，可看到样本峰位跟随目标分布移动；双峰权重改变时，两峰高度比例也应随之改变。`;
+  }
+}
+function mcStop(){if(MC.timer){clearInterval(MC.timer);MC.timer=null;$('mcPlay').textContent='▶ 开始采样';}}
+$('mcPlay').onclick=()=>{if(MC.timer){mcStop();return;}$('mcPlay').textContent='暂停';MC.timer=setInterval(mcStep,120);};
+$('mcReset').onclick=()=>{mcStop();MC.x=5;MC.counts=new Array(10).fill(0);MC.n=0;MC.accept=0;mcRender();};
+['mcMu1','mcMu2','mcW2'].forEach(id=>$(id).addEventListener('input',()=>{
+  $('mcMu1Val').textContent=$('mcMu1').value;$('mcMu2Val').textContent=$('mcMu2').value;$('mcW2Val').textContent=(parseFloat($('mcW2').value)).toFixed(2);mcRender();}));
+mcRender();
+</script>
+</body>
+</html>
