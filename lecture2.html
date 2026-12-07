@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第二讲 · MDP 与动态规划 | 人工智能数学方法（第三季）</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;700&display=swap">
+<script>
+  /* 动态插入公式后的统一排版入口：MathJax 未就绪时先排队，加载完成后统一补排 */
+  window.__mjPending=[];
+  window.reTypeset=function(el){
+    if(!el)return;
+    if(window.MathJax&&window.MathJax.typeset){try{window.MathJax.typeset([el]);}catch(e){}}
+    else{window.__mjPending.push(el);}
+  };
+  window.flushPending=function(){
+    if(window.MathJax&&window.MathJax.typeset){
+      while(window.__mjPending.length){const el=window.__mjPending.shift();if(el){try{window.MathJax.typeset([el]);}catch(e){}}}
+    }
+  };
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' },
+    startup: { ready: function(){ MathJax.startup.defaultReady(); setTimeout(window.flushPending, 0); } }
+  };
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root{
+    --bg:#f5f9fc; --card:#ffffff; --ink:#1e2f3d; --sub:#51647a;
+    --primary:#2563a8; --primary-deep:#1d4f86; --primary-soft:#e6f0f9;
+    --accent:#2c8a8a; --accent-soft:#e4f3f2;
+    --gold:#c98a2e; --purple:#6a4f80;
+    --hl:#fff2bf; --hl-ink:#8a5a00; --line:#dbe7f0;
+    --shadow:0 6px 22px rgba(37,99,168,.10); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:var(--bg);background-image:radial-gradient(circle at 1.5px 1.5px, rgba(37,99,168,.10) 1.4px, transparent 1.5px),linear-gradient(rgba(44,138,138,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(44,138,138,.045) 1px, transparent 1px);background-size:34px 34px,34px 34px,34px 34px;color:var(--ink);font-size:21px;line-height:1.95;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px;}
+  header.hero{background:radial-gradient(circle at 2px 2px, rgba(255,255,255,.13) 2px, transparent 2.6px),linear-gradient(135deg,#2563a8 0%,#2c8a8a 100%);background-size:46px 46px,cover;color:#fff;padding:50px 0 42px;}
+  header.hero .kicker{font-size:17.5px;letter-spacing:3px;opacity:.85;margin-bottom:10px;}
+  header.hero h1{font-size:clamp(30px,4.6vw,42px);font-weight:900;letter-spacing:1px;}
+  header.hero p{margin-top:12px;font-size:clamp(17px,2.3vw,20px);opacity:.92;max-width:800px;}
+  .back-home{display:inline-flex;align-items:center;gap:8px;margin-top:20px;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-radius:999px;font-size:16.5px;}
+  .back-home:hover{background:rgba(255,255,255,.12);}
+  nav.toc{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+  nav.toc .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px;}
+  nav.toc a{display:inline-block;color:var(--primary);text-decoration:none;font-size:16.5px;padding:7px 13px;border-radius:20px;flex:0 0 auto;}
+  nav.toc a:hover{background:var(--primary-soft);}
+  section{padding:38px 0 8px;scroll-margin-top:64px;}
+  h2{font-size:clamp(26px,3.4vw,35px);font-weight:900;color:var(--primary-deep);margin-bottom:16px;padding-left:14px;border-left:5px solid var(--accent);}
+  h3{font-size:26px;font-weight:700;color:var(--primary-deep);margin:22px 0 10px;}
+  h4{font-size:23px;font-weight:700;color:var(--ink);margin:16px 0 8px;}
+  p{margin:10px 0;}
+  .card{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;}
+  .hl{background:var(--hl);color:var(--hl-ink);font-weight:700;padding:1px 6px;border-radius:5px;}
+  .term{color:var(--primary-deep);font-weight:700;}
+  .note{background:linear-gradient(135deg,var(--accent-soft) 0%,#eef7f6 100%);border-left:4px solid var(--accent);border-radius:10px;padding:15px 18px;margin:15px 0;font-size:20px;color:#1f3d3b;}
+  .formula{background:linear-gradient(135deg,#f3f8fd 0%,#eef6f6 100%);border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:12px;padding:15px 18px;margin:15px 0;overflow-x:auto;color:var(--primary-deep);}
+  .formula mjx-container{color:var(--primary-deep);}
+  .chain{width:100%;height:auto;margin:14px 0;}
+  ul,ol{padding-left:24px;margin:10px 0;}
+  li{margin:8px 0;}
+  code{background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:5px;font-size:16.5px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre{background:#1f3346;color:#eaf3fb;border-radius:12px;padding:16px;overflow-x:auto;font-size:16px;line-height:1.75;margin:12px 0;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre code{background:transparent;color:inherit;padding:0;}
+  table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:19px;}
+  table.data th,table.data td{border:1px solid var(--line);padding:10px 13px;text-align:left;}
+  table.data th{background:linear-gradient(135deg,var(--primary-soft) 0%,#dcebf7 100%);color:var(--primary-deep);}
+  .demo-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;}
+  .demo-head h3{margin:0;}
+  .badge{display:inline-block;background:linear-gradient(135deg,var(--accent) 0%,#35a39a 100%);color:#fff;font-size:16.5px;font-weight:700;padding:3px 11px;border-radius:12px;}
+  button.btn{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:20px;font-weight:600;cursor:pointer;font-family:inherit;}
+  button.btn.secondary{background:var(--accent);}
+  button.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  button.btn:active{transform:scale(.97);}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;}
+  .stat{font-size:19.5px;color:var(--sub);}
+  .stat b{color:var(--ink);}
+  .gridworld{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:460px;margin:0 auto;}
+  .cell{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16.5px;gap:2px;border:1px solid var(--line);background:#f2f7fb;}
+  .cell .v{font-weight:700;font-variant-numeric:tabular-nums;}
+  .cell .arrow{font-size:20px;}
+  .cell.goal{background:#d8f3dc;border-color:#95d5a8;}
+  .cell.pit{background:#fde2e2;border-color:#f3a6a6;}
+  .cell.obstacle{background:#c9d4de;}
+  input.inp{font-family:inherit;font-size:20px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;}
+  table.matrix{border-collapse:collapse;margin:10px 0;}
+  table.matrix td{padding:6px 8px;text-align:center;}
+  table.matrix th{font-size:16px;color:var(--sub);padding:4px;}
+  table.matrix input{width:78px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17.5px;text-align:center;font-family:inherit;}
+  .gen-output{min-height:60px;background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:20px;line-height:1.95;}
+  button.btn.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:14px;}
+  .kv .box{background:linear-gradient(135deg,#f6f8f7 0%,#eef3f8 100%);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:20px;}
+  .kv .box b{display:block;color:var(--primary);margin-bottom:4px;}
+  details{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdff;}
+  summary{cursor:pointer;padding:12px 16px;font-size:20px;font-weight:700;color:var(--accent);list-style:none;}
+  summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  details[open] summary{border-bottom:1px solid var(--line);}
+  details .solution{padding:12px 16px;}
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .65s ease,transform .65s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+  footer{padding:30px 0 50px;color:var(--sub);font-size:16px;text-align:center;}
+  .analysis{background:linear-gradient(135deg,#f0fdf4 0%,#e8f6ee 100%);border-left:4px solid #22a06b;border-radius:10px;padding:15px 18px;margin:15px 0;font-size:20px;color:#1f3d2e;}
+  .analysis b{color:#157347;}
+  .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0;font-size:20px;}
+  .param-row label{color:var(--sub);font-weight:600;}
+  .param-row input[type=number],.param-row input.inp{width:88px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:19.5px;text-align:center;font-family:inherit;}
+  .param-row input[type=range]{width:150px;}
+  .param-row .rv{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:48px;}
+  @media (max-width:640px){
+    body{font-size:19px;}
+    .card{padding:16px;}
+    header.hero{padding:34px 0 28px;}
+    table.data{font-size:16.5px;}
+    .note,.analysis{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">硕士生课程 · 人工智能数学方法（第三季） · 智能体决策专题 · 第二讲</div>
+    <h1>马尔可夫决策过程（MDP）与动态规划</h1>
+    <p>沿“马尔可夫过程（MP）→ 马尔可夫奖励过程（MRP）→ 马尔可夫决策过程（MDP）”的脉络，从状态随机演化讲到动作与奖励；建立价值函数与贝尔曼方程，并在环境模型已知的前提下，用策略迭代与值迭代等动态规划方法求解最优策略。</p>
+    <a class="back-home" href="人工智能数学方法.html">← 返回课程首页</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#sec-mp">前置 · MP</a>
+    <a href="#sec-mrp">前置 · MRP</a>
+    <a href="#sec-intro">课程导入</a>
+    <a href="#sec-symbols">符号说明</a>
+    <a href="#sec-math">数学原理</a>
+    <a href="#sec-cases">经典案例</a>
+    <a href="#sec-algo">核心算法</a>
+    <a href="#sec-demo1">演示·回报计算</a>
+    <a href="#sec-demo2">演示·值迭代</a>
+    <a href="#sec-demo3">例子·动作比较</a>
+    <a href="#sec-demo4">应用·库存管理</a>
+    <a href="#sec-ai">AI 应用</a>
+    <a href="#sec-exercise">课堂练习</a>
+    <a href="#sec-refs">拓展阅读</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 0. 前置：MP -->
+<section id="sec-mp">
+  <h2 class="reveal">一、前置回顾：马尔可夫过程（MP）——世界如何随机演化</h2>
+
+  <div class="card reveal">
+    <h3>1.1 定义：二元组 $\langle\mathcal{S},\mathcal{P}\rangle$</h3>
+    <p>第一讲已经讲过：一个具有马尔可夫性质的随机过程称为<span class="term">马尔可夫过程（Markov Process, MP）</span>，也叫马尔可夫链，用二元组描述：</p>
+    <div class="formula">$$\mathcal{MP}=\langle \mathcal{S},\ \mathcal{P}\rangle$$</div>
+    <ul>
+      <li>$\mathcal{S}$：有限状态集合；</li>
+      <li>$\mathcal{P}$：状态转移矩阵，$P_{ss'}=\Pr(S_{t+1}=s'\mid S_t=s)$，对每个当前状态 $s$，这一行概率之和为 1。</li>
+    </ul>
+    <p>马尔可夫性质要求：给定当前状态，未来与更早的历史无关：</p>
+    <div class="formula">$$\Pr(S_{t+1}\mid S_t)=\Pr(S_{t+1}\mid S_1,A_1,\dots,S_t)$$</div>
+    <div class="note">MP 里<strong>没有动作、也没有奖励</strong>：我们只能观察环境如何随机演化，不能做任何选择去干预它。这是整条脉络里最“被动”的一层。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>1.2 贯穿示例：通勤问题的马尔可夫链</h3>
+    <p>每天通勤路上有三个状态：<strong>Home（在家）、Late（已经迟到）、Work（在工作场地）</strong>。它们构成一条马尔可夫链，转移概率如下：</p>
+    <ul>
+      <li>从 Home 出发：$0.1$ 概率迟到 Late，$0.9$ 概率直接到 Work；</li>
+      <li>从 Late 出发：$1.0$ 概率赶到 Work；</li>
+      <li>从 Work 出发：$0.95$ 概率折返 Home，$0.05$ 概率留在 Work。</li>
+    </ul>
+    <div class="formula">$$\mathcal{P}_{ss'}=\begin{bmatrix}0.0 & 0.1 & 0.9\\0.0 & 0.0 & 1.0\\0.95 & 0.0 & 0.05\end{bmatrix}\quad\text{（行：当前 Home / Late / Work，列：后继 Home / Late / Work）}$$</div>
+    <svg class="chain" viewBox="0 0 760 300" role="img" aria-label="通勤马尔可夫链示意图：Home、Late、Work 三状态及其转移概率">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#51647a"/>
+        </marker>
+      </defs>
+      <!-- 节点 -->
+      <rect x="70" y="120" width="130" height="64" rx="16" fill="#5aa768"/>
+      <text x="135" y="148" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Home</text>
+      <text x="135" y="171" text-anchor="middle" fill="#eaf6ee" font-size="15">在家</text>
+      <rect x="315" y="56" width="130" height="64" rx="16" fill="#e08a3c"/>
+      <text x="380" y="84" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Late</text>
+      <text x="380" y="107" text-anchor="middle" fill="#fbeee0" font-size="15">已经迟到</text>
+      <rect x="560" y="120" width="130" height="64" rx="16" fill="#4a90d9"/>
+      <text x="625" y="148" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Work</text>
+      <text x="625" y="171" text-anchor="middle" fill="#eaf2fb" font-size="15">在工作场地</text>
+      <!-- 边：Home → Late -->
+      <path d="M196,138 L314,84" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="252" y="103" text-anchor="middle" fill="#2563a8" font-size="17" font-weight="700">0.1</text>
+      <!-- 边：Late → Work -->
+      <path d="M446,92 L558,130" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="508" y="94" text-anchor="middle" fill="#2563a8" font-size="17" font-weight="700">1.0</text>
+      <!-- 边：Home → Work（下弧） -->
+      <path d="M196,166 C320,210 500,210 560,170" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="380" y="208" text-anchor="middle" fill="#2563a8" font-size="17" font-weight="700">0.9</text>
+      <!-- 边：Work → Home（下返回弧） -->
+      <path d="M560,182 C430,278 300,278 196,184" fill="none" stroke="#2c8a8a" stroke-width="2" stroke-dasharray="7,5" marker-end="url(#arr)"/>
+      <text x="380" y="276" text-anchor="middle" fill="#2c8a8a" font-size="17" font-weight="700">0.95</text>
+      <!-- Work 自环 -->
+      <path d="M600,120 C600,78 650,78 650,120" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr)"/>
+      <text x="690" y="92" text-anchor="middle" fill="#2563a8" font-size="17" font-weight="700">0.05</text>
+    </svg>
+    <p class="stat">示意图中实线为单向转移，青色虚线为 Work 折返 Home 的边；节点颜色对应通勤状态，箭头旁数字即转移概率。</p>
+    <p>从 Home 出发，可能观察到的样本序列例如：</p>
+    <ul>
+      <li>Home → Late → Work → Home → …</li>
+      <li>Home → Late → Work → Work → …</li>
+      <li>Home → Work → Work → Home → …</li>
+      <li>Home → Work → Home → Late → …</li>
+    </ul>
+    <p>每条序列按转移概率连乘得到发生概率。MP 能回答的问题是“长期来看各状态占比多少”，但回答不了“我该怎么走”——因为这里根本没有“选择”可言。</p>
+  </div>
+</section>
+
+<!-- 0. 前置：MRP -->
+<section id="sec-mrp">
+  <h2 class="reveal">二、前置：马尔可夫奖励过程（MRP）——给状态加上奖励</h2>
+
+  <div class="card reveal">
+    <h3>2.1 定义：四元组 $\langle\mathcal{S},\mathcal{P},\mathcal{R},\gamma\rangle$</h3>
+    <p>在 MP 的基础上，给每个状态配上一个即时奖励，就得到<span class="term">马尔可夫奖励过程（Markov Reward Process, MRP）</span>，用四元组描述：</p>
+    <div class="formula">$$\mathcal{MRP}=\langle \mathcal{S},\ \mathcal{P},\ \mathcal{R},\ \gamma\rangle$$</div>
+    <ul>
+      <li>$\mathcal{S}$：状态集合；$\mathcal{P}$：状态转移矩阵；</li>
+      <li>$\mathcal{R}$：奖励函数，$R_s=\mathbb{E}[R_{t+1}\mid S_t=s]$，即处于状态 $s$ 时拿到的期望即时奖励；</li>
+      <li>$\gamma\in[0,1]$：折扣因子。$\gamma$ 接近 1 更看重长期累计奖励，接近 0 只考虑短期奖励。</li>
+    </ul>
+    <div class="note">注意：MRP 仍然<strong>没有动作</strong>。环境会按自己的规律流转、并在每个状态给出奖励，但我们依然不能选择走哪条路，只能被动接受这条随机链带来的回报。</div>
+    <p>沿用通勤例子给三个状态配上即时奖励：$R(\text{Home})=5,\ R(\text{Late})=-3,\ R(\text{Work})=-1$。奖励数值主要标定各状态的<strong>相对好坏</strong>，符号与大小关系比绝对数字更重要，直观依据如下：</p>
+    <ul>
+      <li><strong>Home = +5：</strong>在家休息待命，没有通勤开销与迟到压力，处境最舒适，因此给最高的正奖励；</li>
+      <li><strong>Late = −3：</strong>已经迟到，带来绩效与信誉损失、心理焦虑，是三个状态中最差的处境，负得最多；</li>
+      <li><strong>Work = −1：</strong>已在工位，处境尚可，但这一步仍属在途、尚未产出价值，给轻度负奖励；长期留在工位的好处体现在后继状态价值里，而不是当期奖励。</li>
+    </ul>
+    <svg class="chain" viewBox="0 0 760 300" role="img" aria-label="通勤 MRP 示意图：在 MP 转移链上标注各状态奖励 R=5、R=-3、R=-1">
+      <defs>
+        <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#51647a"/>
+        </marker>
+      </defs>
+      <!-- 状态节点（同一水平线） -->
+      <rect x="70" y="130" width="130" height="64" rx="10" fill="#5aa768"/>
+      <text x="135" y="160" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Home</text>
+      <text x="135" y="182" text-anchor="middle" fill="#eaf6ee" font-size="14">在家</text>
+      <rect x="315" y="130" width="130" height="64" rx="10" fill="#e08a3c"/>
+      <text x="380" y="160" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Late</text>
+      <text x="380" y="182" text-anchor="middle" fill="#fbeee0" font-size="14">已经迟到</text>
+      <rect x="550" y="130" width="130" height="64" rx="10" fill="#4a90d9"/>
+      <text x="615" y="160" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Work</text>
+      <text x="615" y="182" text-anchor="middle" fill="#eaf2fb" font-size="14">在工作场地</text>
+      <!-- 状态奖励（红色，参照课件标注方式） -->
+      <text x="135" y="114" text-anchor="middle" fill="#c0392b" font-size="17" font-weight="700">R = 5</text>
+      <text x="380" y="114" text-anchor="middle" fill="#c0392b" font-size="17" font-weight="700">R = −3</text>
+      <text x="615" y="114" text-anchor="middle" fill="#c0392b" font-size="17" font-weight="700">R = −1</text>
+      <!-- Home → Late：0.1 -->
+      <path d="M200,155 L315,155" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr3)"/>
+      <circle cx="258" cy="138" r="17" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="258" y="143" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="700">0.1</text>
+      <!-- Late → Work：1.0 -->
+      <path d="M445,155 L550,155" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr3)"/>
+      <circle cx="498" cy="138" r="17" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="498" y="143" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="700">1.0</text>
+      <!-- Home → Work：0.9 上弧 -->
+      <path d="M200,150 C320,48 470,48 550,150" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr3)"/>
+      <circle cx="380" cy="54" r="17" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="380" y="59" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="700">0.9</text>
+      <!-- Work → Home：0.95 下返回弧 -->
+      <path d="M550,186 C430,252 300,252 200,178" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr3)"/>
+      <circle cx="380" cy="248" r="17" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="380" y="253" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="700">0.95</text>
+      <!-- Work 自环：0.05 -->
+      <path d="M680,140 C722,122 722,172 680,182" fill="none" stroke="#51647a" stroke-width="2" marker-end="url(#arr3)"/>
+      <circle cx="716" cy="156" r="17" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="716" y="161" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="700">0.05</text>
+    </svg>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.2 回报 $G_t$：一条样本序列值多少</h3>
+    <p>从时刻 $t$ 开始计算的<strong>回报（Return）</strong>，是从 $t$ 起累积的折扣奖励总和：</p>
+    <div class="formula">$$G_t=R_{t+1}+\gamma R_{t+2}+\gamma^{2}R_{t+3}+\cdots=\sum_{k=0}^{\infty}\gamma^{k}R_{t+k+1}$$</div>
+    <p>沿用通勤例子，给三个状态赋值：$R(\text{Home})=5,\ R(\text{Late})=-3,\ R(\text{Work})=-1$。取 $\gamma=0.5$，对样本序列 <strong>Home → Late → Work → Home</strong> 手算回报：</p>
+    <div class="formula">$$G_1=5+0.5\times(-3)+0.5^{2}\times(-1)+0.5^{3}\times5=5-1.5-0.25+0.625=3.875$$</div>
+    <p>这条序列发生的概率（初始状态为 Home）为：</p>
+    <div class="formula">$$P_1=1\times0.1\times1\times0.95=0.095$$</div>
+    <p>同一条链上还有无数条别的序列，各有各的回报与概率；<strong>价值函数</strong>就是把这些序列的回报按概率加权平均。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.3 状态价值函数与贝尔曼方程</h3>
+    <p>MRP 的<strong>状态价值函数</strong> $v(s)$ 定义为从状态 $s$ 出发的期望回报：</p>
+    <div class="formula">$$v(s)=\mathbb{E}[G_t\mid S_t=s]=\sum_{\tau\in\mathcal{T}}G_t(\tau)\,P(\tau)$$</div>
+    <p>把回报定义逐层展开，即可推出贝尔曼方程：</p>
+    <div class="formula">$$\begin{aligned}v(s)&=\mathbb{E}[G_t\mid S_t=s]\\&=\mathbb{E}[R_{t+1}+\gamma R_{t+2}+\gamma^{2}R_{t+3}+\cdots\mid S_t=s]\\&=\mathbb{E}[R_{t+1}+\gamma(R_{t+2}+\gamma R_{t+3}+\cdots)\mid S_t=s]\\&=\mathbb{E}\big[R_{t+1}+\gamma G_{t+1}\mid S_t=s\big]\\&=\mathbb{E}\big[R_{t+1}+\gamma\,\mathbb{E}[G_{t+1}\mid S_{t+1}]\mid S_t=s\big]\\&=\mathbb{E}\big[R_{t+1}+\gamma v(S_{t+1})\mid S_t=s\big]\\&=R_s+\gamma\sum_{s'\in\mathcal{S}}P_{ss'}\,v(s')\end{aligned}$$</div>
+    <p>式子里有三个对象容易混，逐条分清：</p>
+    <ul>
+      <li><strong>$G_{t+1}$ 是随机变量</strong>，本身不是价值；把 $G_{t+1}$ 换成价值，必须写的是<strong>条件期望</strong> $v(S_{t+1})=\mathbb{E}[G_{t+1}\mid S_{t+1}]$，不能直接令 $G_{t+1}=v(S_{t+1})$。</li>
+      <li>第五行用<strong>全期望公式（塔性质）</strong>把内层期望套进外层：$\mathbb{E}[G_{t+1}\mid S_t=s]=\mathbb{E}\big[\mathbb{E}[G_{t+1}\mid S_{t+1}]\mid S_t=s\big]$。这里用到马尔可夫性——给定 $S_{t+1}$ 后，$t+1$ 之后的回报不再依赖更早的历史，条件期望才恰好等于 $v(S_{t+1})$。</li>
+      <li>最后一行把外层期望按后继状态展开：先在 $s$ 上取即时奖励 $R_s$（对固定的 $s$ 是常数，可以提到期望外），后继部分按转移概率加权，即 $\sum_{s'}P_{ss'}v(s')$。</li>
+    </ul>
+    <p>整理后即为 MRP 贝尔曼方程的两种等价写法（期望形式与逐状态形式）：</p>
+    <div class="formula">$$v(s)=R_s+\gamma\sum_{s'\in\mathcal{S}}P_{ss'}v(s')$$</div>
+    <p>它的直观含义是<strong>“即时奖励 + 打折后的后继状态价值”</strong>；注意这里的 $v(S_{t+1})$ 仍带期望号，说明它是随机后继状态的价值，不是单个样本的回报：</p>
+    <div class="formula">$$v(s)=\mathbb{E}[R_{t+1}+\gamma v(S_{t+1})\mid S_t=s]$$</div>
+    <p>写成矩阵形式（$\mathbf{v}$ 为列向量）：</p>
+    <div class="formula">$$\mathbf{v}=\mathcal{R}+\gamma\mathcal{P}\mathbf{v},\qquad \mathbf{v}=(I-\gamma\mathcal{P})^{-1}\mathcal{R}$$</div>
+    <p>落到通勤例子上（状态顺序 <strong>Home / Late / Work</strong>），把奖励向量与转移矩阵直接代入，就是下面这个具体的列向量方程：</p>
+    <div class="formula">$$\begin{bmatrix}v(\text{Home})\\v(\text{Late})\\v(\text{Work})\end{bmatrix}
+=\begin{bmatrix}5\\-3\\-1\end{bmatrix}
++\gamma
+\begin{bmatrix}0&0.1&0.9\\0&0&1\\0.95&0&0.05\end{bmatrix}
+\begin{bmatrix}v(\text{Home})\\v(\text{Late})\\v(\text{Work})\end{bmatrix}$$</div>
+    <p>按分量展开，就是三个待解的线性方程（$v_H=v(\text{Home}),\ v_L=v(\text{Late}),\ v_W=v(\text{Work})$）：</p>
+    <div class="formula">$$\begin{aligned}
+v_H&=5+\gamma\,(0.1\,v_L+0.9\,v_W)\\
+v_L&=-3+\gamma\,v_W\\
+v_W&=-1+\gamma\,(0.95\,v_H+0.05\,v_W)
+\end{aligned}$$</div>
+    <ul>
+      <li>这是一个<strong>线性方程组</strong>：状态数为 $n$ 时直接求逆的复杂度为 $O(n^{3})$，只适用于小规模 MRP；</li>
+      <li>大规模 MRP 只能用迭代方法：动态规划（DP）、蒙特卡洛评估（MC）、时序差分学习（TD）。</li>
+    </ul>
+    <p>作为对照，$\gamma=0$ 时不看未来，价值就是当期奖励本身：$v(\text{Home})=5,\ v(\text{Late})=-3,\ v(\text{Work})=-1$。取 $\gamma=0.5$ 解上面的线性方程组，得到：</p>
+    <div class="formula">$$\mathbf{v}\approx\begin{bmatrix}5.676\\-2.130\\1.740\end{bmatrix}\quad\text{（Home / Late / Work）}$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.4 三种状态的价值怎么读（通勤 MRP 价值示意）</h3>
+    <p>下图在三个状态节点上同时标出<strong>当期奖励</strong> $R$ 与<strong>状态价值</strong> $v$（$\gamma=0.5$）：价值为正用深绿色标注，为负用暗红色标注。</p>
+    <svg class="chain" viewBox="0 0 760 250" role="img" aria-label="通勤 MRP 三状态奖励与价值示意图">
+      <rect x="70" y="70" width="170" height="110" rx="16" fill="#5aa768"/>
+      <text x="155" y="100" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">Home</text>
+      <text x="155" y="128" text-anchor="middle" fill="#eaf6ee" font-size="16">R = +5.000</text>
+      <text x="155" y="158" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">v ≈ 5.676</text>
+      <rect x="295" y="70" width="170" height="110" rx="16" fill="#e08a3c"/>
+      <text x="380" y="100" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">Late</text>
+      <text x="380" y="128" text-anchor="middle" fill="#fbeee0" font-size="16">R = −3.000</text>
+      <text x="380" y="158" text-anchor="middle" fill="#7a1f1f" font-size="19" font-weight="700">v ≈ −2.130</text>
+      <rect x="520" y="70" width="170" height="110" rx="16" fill="#4a90d9"/>
+      <text x="605" y="100" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">Work</text>
+      <text x="605" y="128" text-anchor="middle" fill="#eaf2fb" font-size="16">R = −1.000</text>
+      <text x="605" y="158" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">v ≈ 1.740</text>
+    </svg>
+    <ul>
+      <li><strong>Home（$v\approx5.676$，最高）：</strong>当期奖励 $+5$ 为正，且按链条既有机会直接到 Work、也可能途经 Late；把打折后的全部未来回报计入后，长期期望价值在三个状态中最高。</li>
+      <li><strong>Late（$v\approx-2.130$，最差）：</strong>当期奖励 $-3$ 惩罚最重；虽然下一步确定性进入 Work，但前期惩罚拖累后继位置，整体价值仍为负，是应当尽量避免落入的状态。</li>
+      <li><strong>Work（$v\approx1.740$，居中）：</strong>当期奖励 $-1$ 略负，但可长期留在工位、也可折返 Home 再出发；后继价值经 $\gamma$ 折扣后仍为正，故价值居中且为正。</li>
+    </ul>
+    <div class="note">注意区分：$v(s)$ 不是当期奖励本身——只有 $\gamma=0$（不看未来）时才有 $v=R$；一般情形下 $v(s)$ 是“这一步奖励 + 打折后的后继状态价值”的累计期望。$\gamma$ 越大，后继状态价值对当前 $v$ 的传导越强，状态间价值差异也被放大。</div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">MRP 贝尔曼方程</span><h3>交互演示：通勤 MRP 价值求解器</h3></div>
+    <p>转移矩阵沿用上面的通勤链；可修改三个状态的奖励 $R$ 与折扣因子 $\gamma$，程序直接解线性方程组 $\mathbf{v}=(I-\gamma\mathcal{P})^{-1}\mathcal{R}$，给出各状态价值，并用贝尔曼方程做回代校验。</p>
+    <div class="param-row">
+      <label>$R(\text{Home})$ <input type="number" id="mrpRHome" value="5" step="1"></label>
+      <label>$R(\text{Late})$ <input type="number" id="mrpRLate" value="-3" step="1"></label>
+      <label>$R(\text{Work})$ <input type="number" id="mrpRWork" value="-1" step="1"></label>
+      <label>γ <input type="number" id="mrpGamma" value="0.5" step="0.05" min="0" max="0.99"></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="mrpSolve">求解价值函数</button>
+      <button class="btn ghost" id="mrpReset">恢复课件默认值</button>
+    </div>
+    <div class="kv">
+      <div class="box"><b>$v(\text{Home})$</b><span id="mrpVHome">—</span></div>
+      <div class="box"><b>$v(\text{Late})$</b><span id="mrpVLate">—</span></div>
+      <div class="box"><b>$v(\text{Work})$</b><span id="mrpVWork">—</span></div>
+    </div>
+    <div class="analysis" id="mrpAnalyze">点击“求解价值函数”，这里给出价值的贝尔曼回代校验、与 $\gamma=0$ 当期奖励的对比，以及 $\gamma$ 变化对价值的影响解读。</div>
+  </div>
+</section>
+
+
+<!-- 1. 导入 -->
+<section id="sec-intro">
+  <h2 class="reveal">三、课程导入：从“状态演化”到“主动决策”</h2>
+
+  <div class="card reveal">
+    <h3>3.1 从“预测世界”到“评价状态”，再到“主动决策”</h3>
+    <p>本讲的概念不是一步跳到 MDP 的，中间隔着一站 <span class="term">MRP</span>。下面沿着同一条通勤例子，分三步把这条链条走一遍。</p>
+
+    <p><strong>第一步 · MP：只看世界会怎么变（预测，不评价、不干涉）。</strong>第一讲里天气明天是晴是雨，我们只能<strong>预测</strong>，不能干涉——状态自己在演化。对应的 MP 只有状态集合 $\mathcal S$ 与转移概率 $\mathcal P$：从一个状态下一步落到哪个状态，由环境给定。它回答的问题是“<strong>接下来会怎样、长期停留在各状态的占比是多少</strong>”，至于这个状态好不好、划不划算，MP 并不关心。</p>
+
+    <p><strong>第二步 · MRP：给被动流转的世界标上分数（评价，但仍不能选）。</strong>光知道会怎么变还不够，我们还想知道“落在这个状态划不划算”。于是在 MP 上给每个状态（或每一步转移）贴上一个奖励 $R$：在家休息 $+5$，已经迟到 $-3$，已在工位 $-1$。注意这一步<strong>仍然没有选择权</strong>：走哪条路、以多大概率落到哪个状态，全由环境给定，决策者只是被动接受流转。MRP 新增的问题是“<strong>站在某个状态出发，长期累计奖励的期望是多少</strong>”——这就是状态价值。所以 MRP 不做决策，只做评价：给每个状态估一个好坏分值。</p>
+
+    <p><strong>第三步 · MDP：在状态上挂可选择的动作（主动决策）。</strong>评价之后自然产生决策：如果同一状态下存在多个可选动作，到底选哪个？把动作 $a$ 加进来之后，转移概率变成 $P(s'\mid s,a)$，奖励变成 $R(s,a)$——<strong>二者都随所选动作改变</strong>。还是通勤：同样从家出发，坐公交便宜但慢、容易迟到，打车快但费钱；换一个动作，后继局面和这一步的得失都不一样。问题也就从“这个状态值多少”变成<span class="hl">“在这个状态选哪个动作，才能让长期累计收益最大”</span>，这就是<span class="term">马尔科夫决策过程（Markov Decision Process，MDP）</span>；它也是强化学习、机器人规划、推荐与调度等一大类智能决策问题的共同数学骨架。</p>
+
+    <table class="data">
+      <tr><th>阶段</th><th>动作</th><th>奖励</th><th>要回答的问题</th><th>通勤例子</th></tr>
+      <tr><td>MP（第一讲）</td><td>无</td><td>无</td><td>接下来会怎样？长期占比多少</td><td>在家 / 迟到 / 在工位之间按概率流转</td></tr>
+      <tr><td>MRP（前置）</td><td>无</td><td>有</td><td>被动流转下，某个状态长期值多少</td><td>给三状态贴上 $+5 / -3 / -1$，算状态价值</td></tr>
+      <tr><td><strong>MDP（本讲主体）</strong></td><td>有</td><td>有</td><td>最优动作 / 策略是什么</td><td>公交、打车、到达、等待变成可选动作</td></tr>
+    </table>
+
+    <div class="note">一句话概括：<strong>MP 描述“世界会怎么变”，MRP 在此基础上回答“被动走下去值多少”，MDP 再回答“我怎么做才能让世界朝着对我有利的方向变”。</strong>从 MP 到 MRP 多出来的是<strong>奖励</strong>（哪种结果对我好）；从 MRP 到 MDP 多出来的是<strong>动作</strong>（我能选什么），且转移与奖励都要按动作重新挂接。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.2 例子 1：网格里的机器人该往哪走</h3>
+    <p>一个机器人在 4×4 的房间里，每走一步都要决定往上、下、左、右哪一个方向移动。右上角是充电桩（到达得 $+1$），右下角是水坑（掉进去得 $-1$），中间有障碍不能通过。</p>
+    <ul>
+      <li><strong>状态</strong>：机器人现在在哪个格子；</li>
+      <li><strong>动作</strong>：上、下、左、右四个选择；</li>
+      <li><strong>转移</strong>：地面可能打滑，说“往上”有 80% 真的向上，各有 10% 偏到左右——所以同一个动作，结果并不唯一；</li>
+      <li><strong>奖励</strong>：到充电桩 $+1$，掉水坑 $-1$，每走一步 $-0.04$（耗电）。</li>
+    </ul>
+    <p>机器人要学的不是“某一步怎么走”，而是一张<strong>从每个格子出发该往哪走的规则表</strong>——这张表就是策略。注意“每步 $-0.04$”这个小惩罚很关键：它让机器人不要为了拖延而绕圈，尽量走最短路。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.3 例子 2：下棋时该落哪一子</h3>
+    <p>棋盘局面是状态，落子是动作，赢棋是奖励。棋手不会只看“这一步吃了几颗子”，而会想“这步棋之后，整盘棋的胜算有多大”。这种<strong>“往后看很多步再回头决定当下”</strong>的思维方式，正是 MDP 中<span class="hl">价值函数</span>的含义：$V(s)$ 就是“站在局面 $s$ 上，未来能拿到的总收益的期望”。</p>
+    <p>棋类与网格的不同在于：对手也在决策（双人博弈），严格来说要用马尔科夫博弈刻画；但把对手视为环境的一部分时，它仍是 MDP 的一个特例。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.4 例子 3：手机该不该开省电模式</h3>
+    <p>手机电量是状态（充足 / 紧张），动作是开不开省电模式。开省电：体验变差（即时收益低），但电量掉得慢；不开：用得爽（即时收益高），但很快没电、错过重要电话（大额惩罚）。</p>
+    <p>这个例子的价值在于它揭示了一个直觉：<strong>最优动作不是固定不变的，而是取决于当前状态</strong>。电量充足时该敞开了用，电量紧张时才该省——这正是“策略是状态到动作的映射”$\pi(a\mid s)$ 的生活化解释。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.5 例子 4：早餐店今天备多少货</h3>
+    <p>库存是状态（充足 / 不足），备货量是动作（多备 / 少备），每天的需求是随机的。这个例子比前三个更贴近“决策—反馈—再决策”的循环：今天剩下的货会变成明天的库存，所以<strong>今天的动作会改变明天的状态</strong>——这就是 MDP 与“一次性选择”问题的本质区别（序贯决策）。</p>
+    <p>下面这张表把它的五要素一次列清，后面第 5.1 节的形式化定义就是这张表的数学写法：</p>
+    <table class="data">
+      <tr><th>MDP 要素</th><th>早餐店里的含义</th><th>数学写法</th></tr>
+      <tr><td>状态 $s$</td><td>今天开门时库存是充足还是不足</td><td>$s\in\mathcal{S}=\{\text{充足},\text{不足}\}$</td></tr>
+      <tr><td>动作 $a$</td><td>今天备货多还是少</td><td>$a\in\mathcal{A}=\{\text{多备},\text{少备}\}$</td></tr>
+      <tr><td>转移 $P(s'\mid s,a)$</td><td>今天这样备货，卖完后明天库存落在哪一档</td><td>$P(s'\mid s,a)$</td></tr>
+      <tr><td>奖励 $R(s,a)$</td><td>当天卖出的收入 − 备货成本 − 缺货罚款</td><td>$R(s,a)$</td></tr>
+      <tr><td>折扣 $\gamma$</td><td>更看重这个月的利润，还是明年的口碑</td><td>$\gamma\in[0,1)$</td></tr>
+    </table>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.6 一个能手算的迷你 MDP（把贝尔曼备份拆开看）</h3>
+    <p>概念太多容易空转，这里给一个只有两个状态、两个动作的小例子，可以拿笔算完。取折扣因子 $\gamma=0.9$，并假设已经估出两个状态的价值：$V(\text{充足})=6$、$V(\text{不足})=1$。转移与奖励如下（每行概率之和为 1）：</p>
+    <table class="data">
+      <tr><th>当前状态</th><th>动作</th><th>即时奖励 $R$</th><th>$P(\text{次日充足})$</th><th>$P(\text{次日不足})$</th></tr>
+      <tr><td rowspan="2">库存充足</td><td>多备货</td><td>$+1$（积压、损耗）</td><td>0.9</td><td>0.1</td></tr>
+      <tr><td>少备货</td><td>$+3$（卖光不浪费）</td><td>0.6</td><td>0.4</td></tr>
+      <tr><td rowspan="2">库存不足</td><td>多备货</td><td>$+4$（补上货、抓住需求）</td><td>0.9</td><td>0.1</td></tr>
+      <tr><td>少备货</td><td>$-1$（缺货罚款）</td><td>0.3</td><td>0.7</td></tr>
+    </table>
+    <p>按动作价值公式 $Q(s,a)=R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V(s')$ 逐格代入：</p>
+    <div class="formula">$$Q(\text{不足},\text{多备})=4+0.9\,(0.9\times6+0.1\times1)=4+4.95=8.95$$</div>
+    <div class="formula">$$Q(\text{不足},\text{少备})=-1+0.9\,(0.3\times6+0.7\times1)=-1+2.25=1.25$$</div>
+    <p>库存不足时，“多备”明显更好（$8.95 &gt; 1.25$）。再看库存充足的那一行：</p>
+    <div class="formula">$$Q(\text{充足},\text{多备})=1+0.9\,(0.9\times6+0.1\times1)=1+4.95=5.95$$</div>
+    <div class="formula">$$Q(\text{充足},\text{少备})=3+0.9\,(0.6\times6+0.4\times1)=3+3.6=6.60$$</div>
+    <p>这次反而是“少备”更优（$6.60 &gt; 5.95$）。同一个决策者、同一套公式，在不同状态下给出了相反的建议——<strong>这就是“策略必须是状态的函数”最直接的证据</strong>。把它推广到 $V$ 也未知的情形，就是后面要讲的贝尔曼最优方程与值迭代：先猜一组 $V$，用它算 $Q$、改进动作，再用改进后的结果更新 $V$，反复迭代直到数值不再变化。</p>
+    <div class="note">初学者最容易误解的一点：这里算出的 $8.95$、$6.60$ 不是“今天的利润”，而是<span class="hl">“今天这一次决策 + 之后一直按该策略走下去”的折扣总和</span>。那个 $\gamma$ 倍数正是在把“未来的 $V$ 折算回今天”。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.7 与相近概念的边界</h3>
+    <table class="data">
+      <tr><th>概念</th><th>有没有动作</th><th>有没有奖励</th><th>典型问题</th></tr>
+      <tr><td>马尔科夫链 / MP（第一讲）</td><td>无</td><td>无</td><td>天气长期占比是多少</td></tr>
+      <tr><td>MRP（本讲前置）</td><td>无</td><td>有</td><td>被动接受流转时，某个状态长期值多少</td></tr>
+      <tr><td><strong>MDP（本讲主体）</strong></td><td>有</td><td>有</td><td>已知规则时，最优做法是什么</td></tr>
+      <tr><td>多臂老虎机</td><td>有</td><td>有</td><td>只选一次、状态不随动作改变的特例</td></tr>
+      <tr><td>强化学习（第三讲）</td><td>有</td><td>有</td><td>规则未知，只能靠试错去学</td></tr>
+    </table>
+    <p>三者是逐级叠加的关系：<strong>马尔科夫链（MP）只做预测；MP 加上奖励、仍被动接受流转就是 MRP，用于评价状态；MRP 再加上可选择的动作，转移与奖励随动作改变，就是 MDP；最后再把“规则已知”这个前提去掉，就到了强化学习</strong>。本讲先解决“规则已知”这个最容易讲清、也最有理论保证的情形——动态规划；第三讲再放开这个前提。</p>
+    <div class="note">与监督学习的区别也值得强调：监督学习每题都有标准答案（标签），MDP 里没有“正确答案”，只有“做了之后得到的奖励”，而且你的动作会改变接下来面对的局面——评价与数据收集是耦合的。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.8 为什么奖励要打折（$\gamma$ 的作用）</h3>
+    <p>三个理由，由浅入深：</p>
+    <ol>
+      <li><strong>时间价值</strong>：今天拿到 100 元比一年后拿到 100 元更值钱（可以存起来、可以再投资），折算思路与金融里的贴现完全一致。</li>
+      <li><strong>不确定性</strong>：越远的未来越不确定，模型误差与随机扰动会累积，所以远期收益按 $\gamma^k$ 打折扣更稳健。</li>
+      <li><strong>数学上的收敛保证</strong>：若 $\gamma=1$ 且过程无限持续，$\sum R$ 可能发散；取 $\gamma&lt;1$ 后回报被几何级数 $\sum\gamma^k=\frac{1}{1-\gamma}$ 控制，贝尔曼算子成为压缩映射，迭代才保证收敛到唯一不动点（见 5.5 节）。</li>
+    </ol>
+    <div class="note">实践中的直觉：$\gamma=0.9$ 时，第 10 步的奖励只按 $0.9^{10}\approx0.35$ 计入；$\gamma=0.99$ 时同样的第 10 步还有 $0.90$。所以 $\gamma$ 越大越“有远见”，越小越“短视近利”。在演示 1（回报计算器）里可以直接改 $\gamma$ 看到这个权重衰减。</div>
+  </div>
+</section>
+
+
+<!-- 2. 符号 -->
+<section id="sec-symbols">
+  <h2 class="reveal">四、符号说明（先读这张表）</h2>
+  <div class="card reveal">
+    <table class="data">
+      <tr><th>符号</th><th>中文含义</th><th>英文 / 说明</th></tr>
+      <tr><td>$\mathcal{S}$</td><td>状态集合</td><td>state space</td></tr>
+      <tr><td>$\mathcal{A}$</td><td>动作集合</td><td>action space</td></tr>
+      <tr><td>$P(s'\mid s,a)$</td><td>在 $s$ 执行 $a$ 转移到 $s'$ 的概率</td><td>transition probability</td></tr>
+      <tr><td>$R(s,a)$</td><td>状态–动作对的期望即时奖励</td><td>reward function</td></tr>
+      <tr><td>$\gamma$</td><td>折扣因子，$0\le\gamma<1$</td><td>discount factor</td></tr>
+      <tr><td>$R_s,\ R_s^a$</td><td>MRP 状态奖励 / MDP 状态–动作奖励</td><td>reward</td></tr>
+      <tr><td>$v(s)$</td><td>MRP 状态价值（遵循给定转移与奖励的期望回报）</td><td>state value in MRP</td></tr>
+      <tr><td>$\pi(a\mid s)$</td><td>策略：状态 $s$ 下选动作 $a$ 的概率</td><td>policy</td></tr>
+      <tr><td>$G_t$</td><td>从时刻 $t$ 起的折扣回报</td><td>return</td></tr>
+      <tr><td>$V^{\pi}(s)$</td><td>状态价值函数（遵循 $\pi$ 的期望回报）</td><td>state value function</td></tr>
+      <tr><td>$Q^{\pi}(s,a)$</td><td>动作价值函数</td><td>action value function</td></tr>
+      <tr><td>$V^{*},Q^{*}$</td><td>最优状态 / 动作价值</td><td>optimal value</td></tr>
+      <tr><td>$\mathcal{O},\ Z,\ b(h)$</td><td>观测集合、观测函数、信念状态（第四讲 POMDP）</td><td>observation / belief</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 3. 数学原理 -->
+<section id="sec-math">
+  <h2 class="reveal">五、数学原理（MDP）</h2>
+
+  <div class="card reveal">
+    <h3>5.1 MDP 五元组</h3>
+    <p>前面的 MRP 已经有状态、转移与奖励，但转移和奖励只由当前状态决定，决策者<strong>没有可选项</strong>；到 MDP 这一步，引入动作集合 $\mathcal A$，转移概率与即时奖励都挂到“状态–动作”对 $(s,a)$ 上。于是一个有限马尔可夫决策过程由五元组描述：</p>
+    <div class="formula">$$\mathcal{M}=\langle \mathcal{S},\ \mathcal{A},\ P(s'\mid s,a),\ R(s,a),\ \gamma\rangle$$</div>
+    <ul>
+      <li>$\mathcal{S}$：<strong>状态集合</strong>——决策时“看得到的世界快照”。网格里是格子编号，早餐店里是库存档位。</li>
+      <li>$\mathcal{A}$：<strong>动作集合</strong>——决策者“能按的按钮”。本讲只讨论有限动作集（四个方向、多备/少备）。</li>
+      <li>$P(s'\mid s,a)=\Pr(S_{t+1}=s'\mid S_t=s,A_t=a)$：<strong>受控状态转移</strong>。竖线右边有两个条件：既看当前状态，也看所选动作，这正是它区别于第一讲 $P(s'\mid s)$ 的地方；对每个固定的 $(s,a)$，这一行概率之和必须为 1。</li>
+      <li>$R(s,a)=\mathbb{E}[R_{t+1}\mid S_t=s,A_t=a]$：<strong>即时奖励</strong>。写成期望是因为同一动作也可能伴随随机收益（如卖出数量随机）。奖励是任务目标的唯一载体：<span class="hl">你奖励什么，智能体就学会追求什么</span>；设计不当就会出现钻空子的投机行为。</li>
+      <li>$\gamma\in[0,1)$：<strong>折扣因子</strong>，权衡长期与短期收益。$\gamma\to0$ 只顾眼前，$\gamma\to1$ 几乎同等看待所有未来收益（收敛性论证需要 $\gamma&lt;1$）。</li>
+    </ul>
+    <p>再补一个常被忽略但很关键的前提——<span class="term">马尔科夫性</span>：给定当前状态与动作，未来与更早的历史无关：</p>
+    <div class="formula">$$\Pr(S_{t+1}\mid S_t,A_t)=\Pr(S_{t+1}\mid S_1,A_1,\dots,S_t,A_t)$$</div>
+    <p>它意味着“当前状态已经把决策所需的信息装齐了”。现实中常常不成立（只看机器人当前坐标，并不知道它是否正高速冲过来），这时要么把历史信息也塞进状态（位置 + 速度 + 上一步动作），要么改用第四讲的部分可观测模型（POMDP）。</p>
+    <div class="note">检验建模是否合格的一句话标准：<strong>如果不需要更早的历史，仅凭 $s$ 与 $a$ 就能说出下一步的分布与奖励，这个状态设计就是合格的。</strong></div>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.1.1 通勤 MDP 实例：把动作加回通勤链</h3>
+    <p>沿用前置的通勤状态 Home、Late、Work，增加四个动作：<strong>Bus（乘公交）、Taxi（打车）、Arrive（从迟到赶到工位）、Stay（留在当前状态）</strong>。五元组对照如下：</p>
+    <table class="data">
+      <tr><th>符号</th><th>数学含义</th><th>通勤 MDP 例子</th></tr>
+      <tr><td>$\mathcal{S}$</td><td>有限状态集合</td><td>$\{\text{Home},\ \text{Late},\ \text{Work}\}$</td></tr>
+      <tr><td>$\mathcal{A}$</td><td>有限动作集合</td><td>$\{\text{Bus},\ \text{Taxi},\ \text{Arrive},\ \text{Stay}\}$</td></tr>
+      <tr><td>$P_{ss'}^a$</td><td>状态 $s$ 执行动作 $a$ 后转移到 $s'$ 的概率</td><td>在家打 Taxi：0.1 概率迟到，0.9 概率直接到 Work</td></tr>
+      <tr><td>$R_s^a$</td><td>状态 $s$ 执行动作 $a$ 得到的期望即时奖励</td><td>Home 执行 Taxi 得 $-3$（打车花钱）</td></tr>
+      <tr><td>$\gamma$</td><td>折扣因子，$\gamma\in[0,1]$</td><td>$\gamma$ 靠近 1 更看重远期收益，靠近 0 只看眼前</td></tr>
+    </table>
+    <p>四个动作各自的转移矩阵（行：Home / Late / Work，列：Home / Late / Work）：</p>
+    <div class="formula">$$P^{\text{Bus}}=\begin{bmatrix}0.0 & 0.8 & 0.2\\0.0 & 1.0 & 0.0\\1.0 & 0.0 & 0.0\end{bmatrix},\quad P^{\text{Taxi}}=\begin{bmatrix}0.0 & 0.1 & 0.9\\0.0 & 1.0 & 0.0\\1.0 & 0.0 & 0.0\end{bmatrix}$$</div>
+    <div class="formula">$$P^{\text{Arrive}}=\begin{bmatrix}1.0 & 0.0 & 0.0\\0.0 & 0.0 & 1.0\\0.0 & 0.0 & 1.0\end{bmatrix},\quad P^{\text{Stay}}=\begin{bmatrix}1.0 & 0.0 & 0.0\\0.0 & 1.0 & 0.0\\0.0 & 0.0 & 1.0\end{bmatrix}$$</div>
+    <p>各动作在三个状态下的奖励向量（$-\infty$ 表示该动作在该状态不可用）：</p>
+    <div class="formula">$$R^{\text{Bus}}=\begin{bmatrix}-1\\-\infty\\5\end{bmatrix},\quad R^{\text{Taxi}}=\begin{bmatrix}-3\\-\infty\\3\end{bmatrix},\quad R^{\text{Arrive}}=\begin{bmatrix}-\infty\\-3\\-\infty\end{bmatrix},\quad R^{\text{Stay}}=\begin{bmatrix}-\infty\\-\infty\\-1\end{bmatrix}$$</div>
+    <div class="note">
+      <p><strong>四个动作与矩阵的建模约定：</strong>为了数学形式统一，每个动作都写出完整的 $3\times3$ 转移矩阵，但<strong>动作并非在所有状态下都合理可用</strong>；一个状态–动作对 $(s,a)$ 是否可选，要把转移矩阵与奖励向量结合起来判断：</p>
+      <ul>
+        <li><strong>Arrive（赶到工位）：</strong>有效含义是处于 Late 时直接赶到 Work，即第二行 $\text{Late}\to\text{Work}$（概率 $1.0$）。在 Home、Work 状态执行 Arrive 没有现实意义，对应奖励取 $-\infty$，策略不会选中这些不合理的 $(s,a)$；矩阵第一、三行只是为形式统一做的补齐。</li>
+        <li><strong>Stay（停留）：</strong>矩阵为单位矩阵，表示执行该动作后状态不变。本案例中它的有效用途是 Work 状态下留在工位继续工作（第三行自环 $\text{Work}\to\text{Work}$）；Home、Late 下的 Stay 不是本场景关心的选择，同样以 $-\infty$ 屏蔽。</li>
+        <li><strong>Bus / Taxi：</strong>在 Home 选择公交或打车，按概率去往 Late 或 Work；在 Work 选 Bus / Taxi 返回 Home；Late 下这两个动作被 $-\infty$ 屏蔽。其余状态下矩阵中的补齐行，需与奖励函数联合判断是否会被策略采用。</li>
+      </ul>
+      <p>“全局定义动作空间，再用奖励区分哪些状态–动作对可行”是 MDP 建模的常用写法，便于统一编写动态规划求解代码；判断一个 $(s,a)$ 是否合理，要同时看状态、动作与奖励，不能只看转移矩阵。</p>
+    </div>
+    <svg class="chain" viewBox="0 0 840 360" role="img" aria-label="通勤 MDP 动作转移示意图：菱形为动作（标注动作名与奖励），灰圆为转移概率">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#51647a"/>
+        </marker>
+      </defs>
+      <!-- 状态节点 -->
+      <rect x="10" y="150" width="110" height="64" rx="10" fill="#5aa768"/>
+      <text x="65" y="180" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Home</text>
+      <text x="65" y="202" text-anchor="middle" fill="#eaf6ee" font-size="14">在家</text>
+      <rect x="360" y="150" width="110" height="64" rx="10" fill="#e08a3c"/>
+      <text x="415" y="180" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Late</text>
+      <text x="415" y="202" text-anchor="middle" fill="#fbeee0" font-size="14">已经迟到</text>
+      <rect x="710" y="150" width="110" height="64" rx="10" fill="#4a90d9"/>
+      <text x="765" y="180" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">Work</text>
+      <text x="765" y="202" text-anchor="middle" fill="#eaf2fb" font-size="14">在工作场地</text>
+
+      <!-- Home → BusHome -->
+      <path d="M120,168 L168,105" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <!-- BusHome → Late 0.8 / BusHome → Work 0.2 -->
+      <path d="M252,105 L360,160" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="300" cy="118" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="300" y="123" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">0.8</text>
+      <path d="M252,100 C430,70 580,90 710,158" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="440" cy="76" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="440" y="81" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">0.2</text>
+
+      <!-- Home → TaxiHome -->
+      <path d="M120,196 L168,255" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <!-- TaxiHome → Late 0.1 / TaxiHome → Work 0.9 -->
+      <path d="M252,255 L360,205" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="300" cy="238" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="300" y="243" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">0.1</text>
+      <path d="M252,260 C430,290 580,250 710,200" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="440" cy="278" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="440" y="283" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">0.9</text>
+
+      <!-- Late → Arrive → Work 1.0 -->
+      <path d="M470,182 L503,182" fill="none" stroke="#2c8a8a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <path d="M587,182 L710,182" fill="none" stroke="#2c8a8a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="650" cy="162" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="650" y="167" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1.0</text>
+
+      <!-- Work → 上方 Bus / Taxi 动作 -->
+      <path d="M765,150 L765,85" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <path d="M720,150 C680,120 650,110 625,85" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <!-- 上方动作 → Home 返程 1.0 -->
+      <path d="M583,55 C380,15 180,40 120,150" fill="none" stroke="#51647a" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="380" cy="26" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="380" y="31" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1.0</text>
+
+      <!-- Work → Stay 自环 1.0 -->
+      <path d="M765,214 L765,260" fill="none" stroke="#6a4f80" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <path d="M807,290 C830,250 820,220 800,205" fill="none" stroke="#6a4f80" stroke-width="1.6" marker-end="url(#arr2)"/>
+      <circle cx="812" cy="248" r="16" fill="#9aa3ab" stroke="#6b747c"/>
+      <text x="812" y="253" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1.0</text>
+
+      <!-- 动作菱形：Home 侧 Bus / Taxi -->
+      <polygon points="210,75 252,105 210,135 168,105" fill="#ffffff" stroke="#51647a" stroke-width="1.6"/>
+      <text x="210" y="102" text-anchor="middle" fill="#1e2f3d" font-size="14.5" font-weight="700">Bus</text>
+      <text x="210" y="119" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: −1</text>
+      <polygon points="210,225 252,255 210,285 168,255" fill="#ffffff" stroke="#51647a" stroke-width="1.6"/>
+      <text x="210" y="252" text-anchor="middle" fill="#1e2f3d" font-size="14.5" font-weight="700">Taxi</text>
+      <text x="210" y="269" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: −3</text>
+
+      <!-- 动作菱形：Late 侧 Arrive -->
+      <polygon points="545,152 587,182 545,212 503,182" fill="#ffffff" stroke="#2c8a8a" stroke-width="1.6"/>
+      <text x="545" y="179" text-anchor="middle" fill="#1e2f3d" font-size="14" font-weight="700">Arrive</text>
+      <text x="545" y="196" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: −3</text>
+
+      <!-- 动作菱形：Work 侧 Bus / Taxi / Stay -->
+      <polygon points="765,25 807,55 765,85 723,55" fill="#ffffff" stroke="#51647a" stroke-width="1.6"/>
+      <text x="765" y="52" text-anchor="middle" fill="#1e2f3d" font-size="14.5" font-weight="700">Bus</text>
+      <text x="765" y="69" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: 5</text>
+      <polygon points="625,25 667,55 625,85 583,55" fill="#ffffff" stroke="#51647a" stroke-width="1.6"/>
+      <text x="625" y="52" text-anchor="middle" fill="#1e2f3d" font-size="14.5" font-weight="700">Taxi</text>
+      <text x="625" y="69" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: 3</text>
+      <polygon points="765,260 807,290 765,320 723,290" fill="#ffffff" stroke="#6a4f80" stroke-width="1.6"/>
+      <text x="765" y="287" text-anchor="middle" fill="#1e2f3d" font-size="14.5" font-weight="700">Stay</text>
+      <text x="765" y="304" text-anchor="middle" fill="#c0392b" font-size="13" font-weight="700">R: −1</text>
+    </svg>
+    <p class="stat">图中<strong>菱形表示动作</strong>，菱形内红字为该动作在当前状态的即时奖励；灰圆为执行动作后的转移概率。与 MP 链的关键差别：同一条“Home → 后继”路径上挂着 Bus、Taxi 两个可选动作，<strong>换一个动作，转移概率分布和即时奖励都随之改变</strong>；概率与奖励分别取自上面的 $P^{\text{Bus}}$、$P^{\text{Taxi}}$ 等矩阵与奖励向量。</p>
+    <p>对比前置的 MP 链：MP 的转移是环境给定的一条概率链；到了 MDP，<strong>同一个状态下换一个动作，转移概率和奖励都会改变</strong>——这正是“可以主动选择”的数学体现。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.2 策略与折扣回报</h3>
+    <p><span class="hl">策略</span> $\pi(a\mid s)$ 是状态到动作概率分布的映射：</p>
+    <div class="formula">$$\pi(a\mid s)=\Pr(A_t=a\mid S_t=s),\qquad \sum_{a\in\mathcal{A}}\pi(a\mid s)=1$$</div>
+    <p>从时刻 $t$ 出发的折扣回报为：</p>
+    <div class="formula">$$G_t=R_{t+1}+\gamma R_{t+2}+\gamma^{2}R_{t+3}+\cdots=\sum_{k=0}^{\infty}\gamma^{k}R_{t+k+1}$$</div>
+    <p>策略是<strong>平稳</strong>的：对所有 $t>0$ 都有 $A_t\sim\pi(\cdot\mid S_t)$，只依赖当前状态、与历史和时间无关。给定一个 MDP 和一套策略 $\pi$ 之后，智能体不再主动做决策，整个系统可以“压扁”成一个 MRP：</p>
+    <div class="formula">$$P^{\pi}_{ss'}=\sum_{a\in\mathcal{A}}\pi(a\mid s)P^a_{ss'},\qquad R^{\pi}_s=\sum_{a\in\mathcal{A}}\pi(a\mid s)R^a_s$$</div>
+    <p>通俗讲：先把每个动作的转移、奖励按策略概率加权平均，就回到了前置讲的 MRP；于是 MRP 的价值方程可以直接套用到“评估某套既定策略好不好”上。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.3 价值函数与贝尔曼期望方程</h3>
+    <p>状态价值与动作价值定义为：</p>
+    <div class="formula">$$V^{\pi}(s)=\mathbb{E}_{\pi}[G_t\mid S_t=s],\qquad Q^{\pi}(s,a)=\mathbb{E}_{\pi}[G_t\mid S_t=s,A_t=a]$$</div>
+    <p>两者的差别只有一处：$V$ 已经对“这一步选什么动作”按策略 $\pi$ 求过平均，而 $Q$ 把动作 $a$ 钉住不再平均。所以 <strong>$V(s)$ 回答“站在这里、按既定习惯走，值多少”，$Q(s,a)$ 回答“站在这里、这次先这么走、以后按既定习惯走，值多少”</strong>。$V$ 是“状态的好坏”，$Q$ 是“这个状态里某个按钮的好坏”——只有 $Q$ 才能直接拿来比较动作、做决策，这也是第三讲 Q-learning 以 $Q$ 为主角的原因。</p>
+    <p>价值可按后继状态递归分解，得到<span class="hl">贝尔曼期望方程</span>：</p>
+    <div class="formula">$$V^{\pi}(s)=\sum_a\pi(a\mid s)\left[R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V^{\pi}(s')\right]$$</div>
+    <div class="formula">$$Q^{\pi}(s,a)=R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V^{\pi}(s')$$</div>
+    <p>动作价值也可以直接用后继动作价值写出来（$q$ 对 $q$ 的备份）：</p>
+    <div class="formula">$$Q^{\pi}(s,a)=R^a_s+\gamma\sum_{s'}P^a_{ss'}\sum_{a'}\pi(a'\mid s')Q^{\pi}(s',a')$$</div>
+    <p>这两个式子的读法值得单独说一遍：<strong>“现在的价值 = 这一步的即时奖励 + 打折后的下一步价值”</strong>。它把“未来无穷多步的期望总和”压缩成一个只涉及相邻两层的递推——正是这个结构，让原本无从下手的无穷求和变成了可以逐层迭代求解的方程组。这也是“动态规划”这个名字的由来：把一个大问题拆成一层层结构相同的小问题。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.4 贝尔曼最优方程</h3>
+    <p>对每个状态取动作上确界，得到最优价值满足的<span class="hl">贝尔曼最优方程</span>：</p>
+    <div class="formula">$$V^{*}(s)=\max_{a\in\mathcal{A}}\left[R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V^{*}(s')\right]$$</div>
+    <div class="formula">$$Q^{*}(s,a)=R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V^{*}(s'),\qquad \pi^{*}(s)=\arg\max_a Q^{*}(s,a)$$</div>
+    <p>最优动作价值的完整形式（$q^{*}$ 对 $q^{*}$ 的备份）：</p>
+    <div class="formula">$$Q^{*}(s,a)=R^a_s+\gamma\sum_{s'}P^a_{ss'}\max_{a'}Q^{*}(s',a')$$</div>
+    <div class="note">对任意 MDP，<strong>总存在一个确定性的最优策略</strong>：先求出 $q^{*}(s,a)$，再在每个状态对动作取 $\arg\max$，就立刻得到 $\pi^{*}$。所有最优策略都能实现最优状态价值与最优动作价值。</div>
+    <div class="note">期望方程对应某一给定策略 $\pi$，是线性方程，解出来是“这个策略值多少”；最优方程含 $\max$ 算子，是非线性方程，解出来是“最好能值多少”。$V^{*}$ 与 $\pi^{*}$ 互相蕴含：知道最优价值就能逐状态取 $\arg\max$ 得到最优策略，反之按最优策略评估也能得到最优价值。这个“自洽”关系正是策略迭代能来回横跳的依据。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.5 收敛性：压缩映射（γ-收缩）</h3>
+    <p>定义贝尔曼最优算子 $\mathcal{T}$：</p>
+    <div class="formula">$$(\mathcal{T}V)(s)=\max_a\left[R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V(s')\right]$$</div>
+    <p>当 $\gamma<1$ 时，$\mathcal{T}$ 关于无穷范数是 $\gamma$-压缩映射：</p>
+    <div class="formula">$$\|\mathcal{T}V-\mathcal{T}V'\|_{\infty}\le\gamma\,\|V-V'\|_{\infty}$$</div>
+    <p>由<span class="hl">压缩映射定理（巴拿赫不动点定理）</span>，迭代 $V_{k+1}=\mathcal{T}V_k$ 必收敛到唯一不动点 $V^{*}$，并有误差界：</p>
+    <div class="formula">$$\|V_k-V^{*}\|_{\infty}\le\frac{\gamma^{k}}{1-\gamma}\|V_1-V_0\|_{\infty}$$</div>
+    <p>直观理解“压缩”：每迭代一次，当前的估计与真值之间的最大误差至少被打上 $\gamma$ 的折扣。$\gamma=0.9$ 时误差每轮缩到 0.9 倍，100 轮后缩到 $0.9^{100}\approx2.7\times10^{-5}$；$\gamma=0.99$ 则要 1000 轮才能达到同样精度——<strong>这就是“$\gamma$ 越大收敛越慢”的定量来源</strong>，也解释了为什么在演示里把 $\gamma$ 调到 0.99 后，值迭代的轮数会明显变多。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.6 从 MDP 到 POMDP（第四讲预告）</h3>
+    <p>本讲默认智能体<strong>能直接看到真实状态</strong>（站在哪个格子、库存剩多少）。一旦状态不可直接观测——比如机器人只能靠摄像头模糊判断位置——MDP 就要扩展为部分可观测马尔可夫决策过程（POMDP），用七元组描述：</p>
+    <div class="formula">$$\mathcal{POMDP}=\langle\mathcal{S},\mathcal{A},\mathcal{O},\mathcal{P},\mathcal{R},\mathcal{Z},\gamma\rangle$$</div>
+    <ul>
+      <li>$\mathcal{O}$：观测集合；$\mathcal{Z}$：观测函数，$Z_{s'a}^{o}=P(O_{t+1}=o\mid S_{t+1}=s',A_t=a)$；</li>
+      <li>信念状态 $b(h)=P(S_t=s\mid H_t=h)$：给定历史 $h$，对所有可能状态的概率分布。</li>
+    </ul>
+    <p>把历史或信念分布当作新的状态，POMDP 又可以转回一个（信念空间上的）MDP；具体建模与求解留给第四讲。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5.7 本节小结</h3>
+    <p>本讲围绕“已知模型前提下如何求最优策略”展开，从五元组建模、价值函数、贝尔曼方程到动态规划求解，核心脉络收束为五点：</p>
+    <ul>
+      <li><strong>五元组建模：</strong>$\mathcal{M}=\langle\mathcal{S},\mathcal{A},P(s'\mid s,a),R(s,a),\gamma\rangle$，并要求满足马尔可夫性——给定当前状态与动作，未来与更早的历史无关；</li>
+      <li><strong>两类价值：</strong>状态价值 $V^\pi(s)$ 衡量“站在某状态按既定策略走下去”的期望回报；动作价值 $Q^\pi(s,a)$ 把动作钉住，是比较动作、做决策的直接依据；</li>
+      <li><strong>贝尔曼方程：</strong>期望方程 $V^\pi$ 对应给定策略下的线性评估；最优方程含 $\max$ 算子，刻画最优价值与最优策略；</li>
+      <li><strong>收敛保证：</strong>$\gamma&lt;1$ 时贝尔曼算子是压缩映射，值迭代必收敛到唯一不动点 $V^{*}$；</li>
+      <li><strong>求解思路：</strong>策略评估（按贝尔曼期望方程算 $V^\pi$）与策略改进（对 $Q$ 取 $\arg\max$）交替进行，即策略迭代；直接反复做最优更新即值迭代。</li>
+    </ul>
+    <p>作为本讲脉络的一部分，下图用循环框图展示 MP、MRP、MDP 三者之间“逐级退化 / 反向叠加”的关系。三个过程<strong>两两之间各用一条黄色双向箭头相连</strong>：箭头两端分别指向一个过程，表示二者可以互相转化——沿一个方向走是<strong>退化</strong>（把动作、奖励等要素去掉），沿另一个方向走是<strong>叠加</strong>（把要素补回去）；每个圆圈旁的卡通图标分别对应“智能决策（选动作 a、拿奖励 R）”“奖励评价（被动流转下给状态打分）”“状态预测（只算怎么变）”：</p>
+    <svg class="chain" viewBox="0 0 1120 786" role="img" aria-label="MP、MRP、MDP 三者关系框图：每两个过程之间一条黄色双向箭头线，两端分别指向两个过程，旁配卡通图标与退化、叠加说明">
+      <defs>
+        <marker id="triYellow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+          <path d="M1,1.4 L11.4,6 L1,10.6 z" fill="#dda000"/>
+        </marker>
+        <linearGradient id="gMDP" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stop-color="#5fa6e8"/><stop offset="1" stop-color="#3a78bd"/>
+        </linearGradient>
+        <linearGradient id="gMRP" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stop-color="#3fa39b"/><stop offset="1" stop-color="#247e7d"/>
+        </linearGradient>
+        <linearGradient id="gMP" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stop-color="#96a3af"/><stop offset="1" stop-color="#6d7b87"/>
+        </linearGradient>
+      </defs>
+
+      <!-- ============ 图例 ============ -->
+      <line x1="34" y1="44" x2="140" y2="44" stroke="#eab308" stroke-width="5" stroke-linecap="round" marker-start="url(#triYellow)" marker-end="url(#triYellow)"/>
+      <text x="156" y="49" font-size="15" font-weight="700" fill="#8a5f00">黄色双向箭头：两个过程之间可以互相转化</text>
+      <text x="34" y="76" font-size="13.5" fill="#51647a">① 退化＝把动作、奖励等要素去掉　② 叠加＝把要素补回去</text>
+
+      <!-- ============ 三条双向箭头主线：每对过程仅一条 ============ -->
+      <line x1="483" y1="252" x2="277" y2="473" stroke="#eab308" stroke-width="5.5" stroke-linecap="round" marker-start="url(#triYellow)" marker-end="url(#triYellow)"/>
+      <line x1="637" y1="252" x2="843" y2="473" stroke="#eab308" stroke-width="5.5" stroke-linecap="round" marker-start="url(#triYellow)" marker-end="url(#triYellow)"/>
+      <line x1="312" y1="555" x2="808" y2="555" stroke="#eab308" stroke-width="5.5" stroke-linecap="round" marker-start="url(#triYellow)" marker-end="url(#triYellow)"/>
+
+      <!-- ============ 三个过程圆圈 ============ -->
+      <circle cx="560" cy="170" r="106" fill="url(#gMDP)"/>
+      <rect x="502" y="84" width="116" height="26" rx="13" fill="#ffffff" fill-opacity="0.24" stroke="#ffffff" stroke-opacity="0.55"/>
+      <text x="560" y="102" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">有动作 · 有奖励</text>
+      <text x="560" y="156" text-anchor="middle" fill="#ffffff" font-size="29" font-weight="800">MDP</text>
+      <text x="560" y="184" text-anchor="middle" fill="#eaf2fb" font-size="13.5">马尔可夫决策过程</text>
+      <text x="560" y="208" text-anchor="middle" fill="#d7e8f8" font-size="13">S, A, P, R, γ</text>
+
+      <circle cx="200" cy="555" r="106" fill="url(#gMRP)"/>
+      <rect x="142" y="469" width="116" height="26" rx="13" fill="#ffffff" fill-opacity="0.24" stroke="#ffffff" stroke-opacity="0.55"/>
+      <text x="200" y="487" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">有奖励 · 无动作</text>
+      <text x="200" y="541" text-anchor="middle" fill="#ffffff" font-size="29" font-weight="800">MRP</text>
+      <text x="200" y="569" text-anchor="middle" fill="#e4f3f2" font-size="13.5">马尔可夫奖励过程</text>
+      <text x="200" y="593" text-anchor="middle" fill="#d5eeec" font-size="13">S, P<tspan baseline-shift="super" font-size="9.5">π</tspan>, R<tspan baseline-shift="super" font-size="9.5">π</tspan>, γ</text>
+
+      <circle cx="920" cy="555" r="106" fill="url(#gMP)"/>
+      <rect x="862" y="469" width="116" height="26" rx="13" fill="#ffffff" fill-opacity="0.24" stroke="#ffffff" stroke-opacity="0.55"/>
+      <text x="920" y="487" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">无奖励 · 无动作</text>
+      <text x="920" y="541" text-anchor="middle" fill="#ffffff" font-size="29" font-weight="800">MP</text>
+      <text x="920" y="569" text-anchor="middle" fill="#eef1f4" font-size="13.5">马尔可夫过程</text>
+      <text x="920" y="593" text-anchor="middle" fill="#e4e9ee" font-size="13">S, P</text>
+
+      <!-- ============ 中央：三者层次关系 ============ -->
+      <ellipse cx="560" cy="372" rx="84" ry="40" fill="#fffbeb" stroke="#eab308" stroke-width="2"/>
+      <text x="560" y="364" text-anchor="middle" fill="#a8760a" font-size="12.5">逐级退化 / 反向叠加</text>
+      <text x="560" y="390" text-anchor="middle" fill="#8a5f00" font-size="17.5" font-weight="800">三者层次关系</text>
+
+      <!-- ============ 左：MDP ↔ MRP ============ -->
+      <text x="268" y="292" text-anchor="end" fill="#8a5f00" font-size="14.5" font-weight="800">退化：MDP → MRP</text>
+      <text x="268" y="316" text-anchor="end" fill="#51647a" font-size="13">固定策略 π，把动作按 π 平均，</text>
+      <text x="268" y="337" text-anchor="end" fill="#51647a" font-size="13">得 P<tspan baseline-shift="super" font-size="9">π</tspan>(s′|s) 与 R<tspan baseline-shift="super" font-size="9">π</tspan>(s)</text>
+      <text x="268" y="374" text-anchor="end" fill="#8a5f00" font-size="14.5" font-weight="800">叠加：MRP → MDP</text>
+      <text x="268" y="398" text-anchor="end" fill="#51647a" font-size="13">重新挂上动作 a，转移与奖励</text>
+      <text x="268" y="419" text-anchor="end" fill="#51647a" font-size="13">都由 (s, a) 决定，从此能选。</text>
+
+      <!-- ============ 右：MP ↔ MDP ============ -->
+      <text x="852" y="292" text-anchor="start" fill="#8a5f00" font-size="14.5" font-weight="800">叠加：MP → MDP</text>
+      <text x="852" y="316" text-anchor="start" fill="#51647a" font-size="13">加上奖励 R 与动作 A，重建</text>
+      <text x="852" y="337" text-anchor="start" fill="#51647a" font-size="13">可决策的五元组 MDP</text>
+      <text x="852" y="374" text-anchor="start" fill="#8a5f00" font-size="14.5" font-weight="800">退化：MDP → MP</text>
+      <text x="852" y="398" text-anchor="start" fill="#51647a" font-size="13">动作、奖励全部去掉，只剩</text>
+      <text x="852" y="419" text-anchor="start" fill="#51647a" font-size="13">S 与 P，回到只做预测的链。</text>
+
+      <!-- ============ 底：MRP ↔ MP ============ -->
+      <text x="560" y="608" text-anchor="middle" fill="#8a5f00" font-size="14" font-weight="800">退化：MRP → MP —— 去掉奖励 R 与折扣 γ，只留 S 与 P</text>
+      <text x="560" y="636" text-anchor="middle" fill="#8a5f00" font-size="14" font-weight="800">叠加：MP → MRP —— 给每个状态配上奖励 R，开始度量好坏</text>
+
+      <!-- ============ 卡通 1：MDP 智能决策（机器人 + 动作 a + 奖励 R） ============ -->
+      <g transform="translate(686,80)">
+        <line x1="52" y1="6" x2="52" y2="20" stroke="#1d4f86" stroke-width="3"/>
+        <circle cx="52" cy="5" r="5.5" fill="#f5c518" stroke="#b57f00" stroke-width="2"/>
+        <rect x="4" y="20" width="96" height="66" rx="18" fill="#eaf3fc" stroke="#1d4f86" stroke-width="3"/>
+        <rect x="16" y="33" width="72" height="39" rx="10" fill="#ffffff" stroke="#cddff0" stroke-width="2"/>
+        <circle cx="38" cy="50" r="5.5" fill="#1d4f86"/>
+        <circle cx="66" cy="50" r="5.5" fill="#1d4f86"/>
+        <path d="M43,60 Q52,68 61,60" fill="none" stroke="#1d4f86" stroke-width="3" stroke-linecap="round"/>
+        <rect x="-3" y="39" width="10" height="22" rx="5" fill="#1d4f86"/>
+        <rect x="97" y="39" width="10" height="22" rx="5" fill="#1d4f86"/>
+        <circle cx="104" cy="92" r="12" fill="#f5c518" stroke="#b57f00" stroke-width="2.5"/>
+        <text x="104" y="97" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5200">R</text>
+        <circle cx="6" cy="92" r="12" fill="#1d4f86"/>
+        <text x="6" y="97" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">a</text>
+      </g>
+      <text x="800" y="112" font-size="15.5" font-weight="800" fill="#1d4f86">智能决策</text>
+      <text x="800" y="136" font-size="13" fill="#51647a">每个状态上选一个动作 a</text>
+      <text x="800" y="157" font-size="13" fill="#51647a">按 (s, a) 领到奖励 R</text>
+
+      <!-- ============ 卡通 2：MRP 奖励评价（评分卡 + 星） ============ -->
+      <g transform="translate(52,678)">
+        <rect x="8" y="10" width="92" height="80" rx="12" fill="#ffffff" stroke="#247e7d" stroke-width="3"/>
+        <rect x="36" y="4" width="36" height="16" rx="8" fill="#3fa39b"/>
+        <text x="54" y="56" text-anchor="middle" font-size="26" fill="#f0b429">★</text>
+        <rect x="26" y="64" width="56" height="7" rx="3.5" fill="#cfe7e5"/>
+        <rect x="32" y="76" width="44" height="7" rx="3.5" fill="#e2f0ee"/>
+      </g>
+      <text x="168" y="712" font-size="15.5" font-weight="800" fill="#1f6f6e">奖励评价</text>
+      <text x="168" y="736" font-size="13" fill="#51647a">被动流转中给每个状态</text>
+      <text x="168" y="757" font-size="13" fill="#51647a">打一个价值分，但不能选</text>
+
+      <!-- ============ 卡通 3：MP 状态预测（状态链 + 循环预测） ============ -->
+      <g transform="translate(800,678)">
+        <path d="M96,30 Q60,4 24,30" fill="none" stroke="#6d7b87" stroke-width="2.5" stroke-dasharray="6 5"/>
+        <path d="M24,30 L18,20 L30,21 z" fill="#6d7b87"/>
+        <circle cx="22" cy="46" r="15" fill="#e3e9ee" stroke="#6d7b87" stroke-width="3"/>
+        <circle cx="60" cy="46" r="15" fill="#e3e9ee" stroke="#6d7b87" stroke-width="3"/>
+        <circle cx="98" cy="46" r="15" fill="#f5c518" stroke="#b57f00" stroke-width="3"/>
+        <path d="M38,40 L50,46 L38,52 z" fill="#6d7b87"/>
+        <path d="M76,40 L88,46 L76,52 z" fill="#6d7b87"/>
+        <text x="98" y="52" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5200">?</text>
+      </g>
+      <text x="930" y="712" font-size="15.5" font-weight="800" fill="#42525f">状态预测</text>
+      <text x="930" y="736" font-size="13" fill="#51647a">只推算下一步会到哪个状态</text>
+      <text x="930" y="757" font-size="13" fill="#51647a">不算好不好，也不能选</text>
+    </svg>
+    <div class="note">
+      <p><strong>三者关系要点：</strong></p>
+      <ul>
+        <li><strong>MDP → MRP：</strong>给定一个固定策略 $\pi(a\mid s)$，不再“选择动作”，而是按概率把所有动作的转移与奖励平均掉，得到只依赖状态的 $P^\pi(s'\mid s)=\sum_a\pi(a\mid s)P(s'\mid s,a)$ 与 $R^\pi(s)=\sum_a\pi(a\mid s)R(s,a)$，MDP 就退化为一个 MRP。策略评估本质上就是“把当前 MDP 按 $\pi$ 摊成 MRP 后求价值”。</li>
+        <li><strong>MRP → MP：</strong>再把奖励向量 $R$（及折扣 $\gamma$）去掉，只保留状态集合与转移概率，就退化为只做预测的马尔可夫过程；它回答“长期停留在各状态的占比”，不再回答“哪个状态值多少”。</li>
+        <li>反向叠加：MP 加奖励得到 MRP，MRP 加动作得到 MDP；框图右侧把这两步合并为 MP ↔ MDP 之间的双向捷径边。这也是第一讲 → 本讲前置 → 本讲主体的概念顺序。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 经典案例 -->
+<section id="sec-cases">
+  <h2 class="reveal">六、五个经典建模案例</h2>
+  <div class="grid">
+    <div class="card reveal"><h3>案例 1：栅格导航</h3><p>状态为机器人栅格位置，动作为四向移动，目标得正奖励、陷阱得负奖励，求到达目标的最短最优路径。</p></div>
+    <div class="card reveal"><h3>案例 2：棋类与游戏 AI</h3><p>局面为状态，合法走法为动作，胜负与局面评分为奖励，价值函数估计每种走法的长期优劣。</p></div>
+    <div class="card reveal"><h3>案例 3：库存管理</h3><p>库存水平为状态，补货量为动作，持有成本与缺货惩罚构成奖励，求长期成本最小的订货策略。</p></div>
+    <div class="card reveal"><h3>案例 4：调度与排队</h3><p>队列负载为状态，派单 / 调度为动作，服务水平与等待成本为奖励，建模为 MDP 求最优调度规则。</p></div>
+    <div class="card reveal"><h3>案例 5：外卖骑手派单决策</h3><p>以骑手当前位置、负载与超时风险为状态，选择接哪一单、走哪条路线为动作，奖励由准时率、配送距离与顾客评分构成。平台在模型可估计时可用动态规划求出长期收益最优的派单规则；当路况与需求难以精确建模时，则过渡到第三讲的无模型强化学习。</p></div>
+  </div>
+</section>
+
+<!-- 5. 核心算法 -->
+<section id="sec-algo">
+  <h2 class="reveal">七、具体算法（模型已知下的动态规划）</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>算法 1：策略评估</h3>
+      <p>给定策略 $\pi$，按贝尔曼期望方程迭代求解 $V^{\pi}$：</p>
+      <div class="formula">$$V_{k+1}(s)=\sum_a\pi(a\mid s)\left[R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V_k(s')\right]$$</div>
+      <p>直至 $\max_s|V_{k+1}(s)-V_k(s)|<\theta$。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 2：策略改进</h3>
+      <p>依据当前价值对每个状态取贪心动作，构造更优策略：</p>
+      <div class="formula">$$\pi'(s)=\arg\max_a Q^{\pi}(s,a)$$</div>
+      <p>若 $\pi'=\pi$，策略已最优；否则返回评估步骤。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 3：策略迭代</h3>
+      <ol>
+        <li><strong>策略评估</strong>：给定初始策略 $\pi$，求解线性方程得到相应价值 $V$：$V(s)=R(s,\pi(s))+\gamma\sum_{s'}T(s,\pi(s),s')V(s')$；</li>
+        <li><strong>策略改进</strong>：基于当前 $V$ 更新策略：$\pi(s)\leftarrow\arg\max_a\{R(s,a)+\gamma\sum_{s'}T(s,a,s')V(s')\}$；</li>
+        <li>不断重复 1、2，直到策略稳定。</li>
+      </ol>
+      <p>策略迭代最终收敛到最优值；在确定性策略空间内，所需迭代轮数不超过 $|\mathcal{A}|^{|\mathcal{S}|}$。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 4：值迭代</h3>
+      <p>把改进中的 $\max$ 并入价值更新，省略显式策略。借助辅助动作价值 $Q_t^a(s)$（在 $s$ 执行 $a$、之后走 $t-1$ 步最优策略的预期回报）：</p>
+      <div class="formula">$$Q_t^a(s)=R(s,a)+\gamma\sum_{s'}T(s,a,s')V_{t-1}(s'),\qquad V_t(s)=\max_a Q_t^a(s)$$</div>
+      <p>停机判据：对所有 $s$ 有 $|V_t(s)-V_{t-1}(s)|&lt;\epsilon$。每步计算复杂度 $O(|\mathcal{A}||\mathcal{S}|^{2})$，迭代次数为 $\mathrm{poly}(|\mathcal{S}|,|\mathcal{A}|,1/(1-\gamma))$；收敛后由 $V^{*}$ 导出最优策略 $\pi^{*}$。</p>
+    </div>
+  </div>
+  <div class="note">两者的分工：<strong>策略迭代</strong>每一轮先完整评估当前整套策略，再一次性改进；<strong>值迭代</strong>每一步直接做最优提升（取 $\max$），跳过完整的策略评估。状态空间很大时，值迭代实现更简单；策略迭代通常轮数更少，但每轮的策略评估开销更大。</div>
+</section>
+
+<!-- 6. 演示 1：回报计算器 -->
+<section id="sec-demo1">
+  <h2 class="reveal">八、交互演示 1：折扣回报计算器</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">$G_t=\sum \gamma^k R$</span><h3>输入奖励序列与 γ，计算折扣回报</h3></div>
+    <p>输入一串即时奖励（按时间顺序，逗号分隔）与折扣因子 $\gamma$，观察逐期权重与总回报 $G_t$。$\gamma$ 越接近 1 越重视远期奖励。</p>
+    <div class="controls">
+      <input class="inp" id="rewSeq" style="min-width:220px;" value="1,0,2,-1,3">
+      <label class="stat">γ = <input class="inp" id="gammaIn" type="number" step="0.05" min="0" max="1" value="0.9" style="width:90px;"></label>
+      <button class="btn" id="btnCalc">计算回报</button>
+    </div>
+    <div class="gen-output" id="returnOut">点击“计算回报”查看结果。</div>
+    <div class="analysis" id="returnAnalyze">计算后这里给出各期奖励对总回报的贡献占比，并对比不同 γ 下远期奖励的权重变化。</div>
+  </div>
+</section>
+
+<!-- 7. 演示 2：值迭代 -->
+<section id="sec-demo2">
+  <h2 class="reveal">九、交互演示 2：网格世界 · 值迭代</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">贝尔曼最优方程</span><h3>4×4 网格中的最优价值与策略</h3></div>
+    <p>智能体目标是右上角绿色目标（$+1$），避开红色陷阱（$-1$）与灰色障碍。点击“值迭代一步”，观察各状态价值 $V(s)$ 与贪心策略箭头如何收敛。可调整折扣因子 $\gamma$ 与每步代价，对比价值收敛结果。</p>
+    <div class="param-row">
+      <label>折扣因子 γ：<input type="range" id="viGamma" min="0" max="0.99" step="0.05" value="0.9"><span class="rv" id="viGammaVal">0.90</span></label>
+      <label>每步代价：<input type="number" id="viCost" step="0.01" min="-0.5" max="0" value="-0.04"></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="viStep">值迭代一步</button>
+      <button class="btn secondary" id="viAuto">自动迭代</button>
+      <button class="btn ghost" id="viReset">重置</button>
+      <span class="stat">迭代轮数：<b id="viIter">0</b></span>
+    </div>
+    <div class="gridworld" id="gridworld"></div>
+    <div class="note">价值 $V(s)$ 表示从该状态出发遵循最优策略的期望折扣回报；箭头指向使贝尔曼更新最大的动作。这是马尔科夫转移结构在强化学习中的直接应用。</div>
+    <div class="analysis" id="gwAnalyze">迭代后这里给出价值范围、相邻两轮最大更新幅度与收敛判断。</div>
+  </div>
+</section>
+
+<!-- 8. 演示 3：概念例子 · 动作比较 -->
+<section id="sec-demo3">
+  <h2 class="reveal">十、易理解的交互例子：同一个状态，两个动作哪个更优？</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">$Q(s,a)=R+\gamma\sum P V$</span><h3>把一次贝尔曼备份拆开看</h3></div>
+    <p>当前状态 $s$ 有两个动作可选。环境是随机的：动作可能把我们带到不同后继状态，每个后继状态已有一个估计价值 $V(s')$。动作价值按 $Q(s,a)=R(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V(s')$ 计算。先调折扣因子 $\gamma$，再点两个动作按钮，对比它们的期望后继价值与总分。</p>
+    <table class="matrix">
+      <tr><th>动作</th><th>即时奖励 $R$</th><th>转移概率 / 后继价值（状态 1）</th><th>转移概率 / 后继价值（状态 2）</th></tr>
+      <tr><th>$a_1$</th><td><input id="a1R" value="1.0" type="number" step="0.1"></td><td><input id="a1p1" value="0.7" type="number" step="0.05" min="0"><input id="a1v1" value="3" type="number" step="1"></td><td><input id="a1p2" value="0.3" type="number" step="0.05" min="0"><input id="a1v2" value="1" type="number" step="1"></td></tr>
+      <tr><th>$a_2$</th><td><input id="a2R" value="2.0" type="number" step="0.1"></td><td><input id="a2p1" value="0.5" type="number" step="0.05" min="0"><input id="a2v1" value="3" type="number" step="1"></td><td><input id="a2p2" value="0.5" type="number" step="0.05" min="0"><input id="a2v2" value="0" type="number" step="1"></td></tr>
+    </table>
+    <div class="controls">
+      <label class="stat">γ = <input class="inp" id="cmpGamma" type="number" step="0.05" min="0" max="1" value="0.9" style="width:90px;"></label>
+      <button class="btn" id="cmpA1">计算 $Q(s,a_1)$</button>
+      <button class="btn secondary" id="cmpA2">计算 $Q(s,a_2)$</button>
+      <button class="btn ghost" id="cmpReset">清空比较</button>
+    </div>
+    <div class="gen-output" id="cmpOut">点击动作按钮，查看该动作的奖励、期望后继价值与 $Q$ 值。</div>
+    <div class="note" id="cmpBest" style="display:none;"></div>
+  </div>
+</section>
+
+<!-- 9. 演示 4：应用案例 · 库存管理 -->
+<section id="sec-demo4">
+  <h2 class="reveal">十一、可交互的应用案例：小商店补货决策模拟</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">MDP 库存模型</span><h3>不同补货策略下的长期成本对比</h3></div>
+    <p>库存水平是状态，每日补货量是动作；当日需求随机为 0、1、2。每天结束按剩余库存付持有成本，缺货每件付缺货罚。选择一种补货策略，逐日推进观察库存与累计成本，比较哪种策略长期更省。可调整需求概率与成本系数后重置对比。</p>
+    <div class="param-row">
+      <label>需求 0 概率 <input type="number" id="invP0d" value="0.3" step="0.05" min="0" max="1"></label>
+      <label>需求 1 概率 <input type="number" id="invP1d" value="0.5" step="0.05" min="0" max="1"></label>
+      <label>需求 2 概率 <input type="number" id="invP2d" value="0.2" step="0.05" min="0" max="1"></label>
+      <label>持有成本/件 <input type="number" id="invHold" value="0.1" step="0.05" min="0"></label>
+      <label>缺货罚/件 <input type="number" id="invShortPen" value="1.0" step="0.1" min="0"></label>
+      <label>初始库存 <input type="number" id="invInitStock" value="2" step="1" min="0"></label>
+    </div>
+    <div class="controls">
+      <button class="btn sel" id="invP0">策略：不补货</button>
+      <button class="btn secondary" id="invP1">策略：每日补 1 件</button>
+      <button class="btn secondary" id="invP3">策略：补到 3 件</button>
+      <button class="btn" id="invDay">模拟一天</button>
+      <button class="btn secondary" id="invPlay">自动模拟 30 天</button>
+      <button class="btn ghost" id="invReset">重置</button>
+    </div>
+    <div class="kv">
+      <div class="box"><b>当前库存</b><span id="invStock">2</span></div>
+      <div class="box"><b>当日需求</b><span id="invDemand">—</span></div>
+      <div class="box"><b>当日成本</b><span id="invCost">0.00</span></div>
+      <div class="box"><b>累计成本</b><span id="invTotal">0.00</span></div>
+      <div class="box"><b>天数</b><span id="invDays">0</span></div>
+      <div class="box"><b>累计缺货件数</b><span id="invShort">0</span></div>
+    </div>
+    <canvas id="invCanvas" width="720" height="280" style="margin-top:14px;"></canvas>
+    <div class="note">库存 MDP 的状态是库存水平，动作是补货量；最优补货策略正是通过策略迭代 / 值迭代，在“多备货压资金”与“缺货丢订单”之间取得长期成本最小的平衡。蓝色折线为每日库存，橙色折线为累计成本（右轴刻度由程序自适应）。</div>
+    <div class="note" id="invAnalyze"></div>
+  </div>
+</section>
+
+<!-- 10. AI 应用 -->
+<section id="sec-ai">
+  <h2 class="reveal">十二、MDP 与动态规划在人工智能中的应用</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>12.1 机器人导航与控制</h3>
+      <p>把机器人位姿、任务进度建模为状态，移动 / 操作为动作，碰撞与目标达成为奖励。模型已知时可用值迭代 / 策略迭代求出最优导航策略，上层对接感知与定位模块。</p>
+    </div>
+    <div class="card reveal">
+      <h3>12.2 博弈与游戏 AI</h3>
+      <p>在状态转移可建模的棋类与决策游戏中，动态规划思想用于局面价值评估与最优动作选择，与极小化极大搜索、剪枝结合，构成早期游戏 AI 的决策核心。</p>
+    </div>
+    <div class="card reveal">
+      <h3>12.3 库存与资源调度</h3>
+      <p>库存、能源、交通调度等序贯决策问题建模为 MDP，状态为库存 / 负载水平，动作为补货 / 派单，用策略迭代或值迭代求长期成本最小的决策规则。</p>
+    </div>
+    <div class="card reveal">
+      <h3>12.4 作为后续算法的基准</h3>
+      <p>动态规划要求已知完整模型；当模型未知时，第三讲的无模型方法（Q-learning）以样本期望替代模型求和，其收敛性仍以贝尔曼最优算子的压缩性为理论基础。</p>
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">机器人导航 · MDP 规划</span><h3>动态演示：配送机器人的最优路径规划</h3></div>
+    <p>把 5×5 走廊网格建模为 MDP：状态为机器人所在格子，动作为上下左右，目标格奖励 $+1$，障碍不可进入，每移动一步付出步长代价。模型已知时用<span class="hl">值迭代</span>求出各格最优价值与贪心策略，再从起点沿策略回溯得到最优路径。可切换目标位置、障碍开关、$\gamma$ 与步长代价，对比规划结果。</p>
+    <div class="param-row">
+      <label>目标位置 <select id="navGoal" class="inp">
+        <option value="4,4">右下角</option>
+        <option value="0,4">右上角</option>
+        <option value="0,0">左上角</option>
+      </select></label>
+      <label>γ <input type="number" id="navGamma" value="0.9" step="0.05" min="0.5" max="0.99"></label>
+      <label>每步代价 <input type="number" id="navCost" value="-0.04" step="0.01" min="-0.3" max="0"></label>
+      <label><input type="checkbox" id="navBlock" checked> 加入障碍</label>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="navSolve">求解最优策略</button>
+      <button class="btn ghost" id="navReset">重置</button>
+      <span class="stat">收敛迭代：<b id="navIter">0</b></span>
+    </div>
+    <canvas id="navCanvas" width="720" height="360" style="margin-top:14px;"></canvas>
+    <div class="note">格色越深价值越高，箭头为贪心动作，高亮折线为从起点到目标的最优路径。步长代价越负，规划越倾向最短路径；γ 越小，远期目标价值传播越近。</div>
+    <div class="analysis" id="navAnalyze">求解后这里给出起点价值、最优路径长度、累计折扣回报与绕行解读。</div>
+  </div>
+</section>
+
+<!-- 9. 练习 -->
+<section id="sec-exercise">
+  <h2 class="reveal">十三、课堂练习（含详解）</h2>
+  <div class="card reveal">
+    <p>10 道练习按 MP → MRP → MDP 的脉络分组：练习 9 对应 MP 样本序列概率；练习 2、3、8、10 对应 MRP 回报、级数收敛与贝尔曼方程；练习 1、5、6 对应 MDP 期望奖励、动作价值与策略评估；练习 4、7 为编程实现与库存应用综合题。每题均附有可折叠的详细解答过程。</p>
+
+    <h3>练习 1：期望即时奖励（手算）</h3>
+    <p>状态 $s$ 执行动作 $a$：以 0.6 概率转移到 $s_1$（奖励 $+1$），以 0.4 概率转移到 $s_2$（奖励 $-1$）。求 $R(s,a)$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>$$R(s,a)=0.6\times1+0.4\times(-1)=0.2$$</p>
+    </div></details>
+
+    <h3>练习 2：折扣回报（手算）</h3>
+    <p>奖励序列 $R_{t+1}=2,\ R_{t+2}=0,\ R_{t+3}=4$，$\gamma=0.5$，计算 $G_t$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>$$G_t=2+0.5\times0+0.5^{2}\times4=2+1=3$$</p>
+    </div></details>
+
+    <h3>练习 3：两状态贝尔曼方程（推导）</h3>
+    <p>两状态 $s_1,s_2$，$\gamma=0.8$，策略下 $R(s_1)=2,\ R(s_2)=1$，$P(s_2\mid s_1)=1,\ P(s_1\mid s_2)=1$。写出 $V^{\pi}$ 的方程并求解。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>$$V(s_1)=2+\gamma V(s_2),\qquad V(s_2)=1+\gamma V(s_1)$$</p>
+      <p>代入 $\gamma=0.8$：$V(s_1)=2+0.8(1+0.8V(s_1))$，解得 $V(s_1)\approx7.78$，$V(s_2)\approx7.22$。</p>
+    </div></details>
+
+    <h3>练习 4：小型网格世界值迭代（挑战 · 编程）</h3>
+    <p>自行实现 4×4 网格世界：定义障碍、目标与奖励，按贝尔曼最优方程迭代更新 $V(s)$，直到 $\max_s|V_{k+1}(s)-V_k(s)|<10^{-3}$，并提取贪心策略，可对照演示 2 校验。</p>
+<pre><code>def value_iteration(S, A, P, R, gamma=0.9, theta=1e-3):
+    V = {s: 0.0 for s in S}
+    while True:
+        delta = 0
+        for s in S:
+            v = V[s]
+            V[s] = max(R(s, a) + gamma * sum(P(s2 | s, a) * V[s2] for s2 in S)
+                       for a in A(s))
+            delta = max(delta, abs(v - V[s]))
+        if delta < theta:
+            break
+    pi = {s: max(A(s), key=lambda a: R(s, a) + gamma * sum(P(s2 | s, a) * V[s2] for s2 in S))
+          for s in S}
+    return V, pi</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>每轮对所有非终止状态执行贝尔曼最优更新。收敛后目标格价值最高、陷阱附近为负，贪心箭头一致指向目标方向。以演示 2 参数（$\gamma=0.9$，步长奖励 $-0.04$）运行约 20–30 轮收敛，可用相邻两轮价值最大差作为停机判据。</p>
+    </div></details>
+
+    <h3>练习 5：手算动作价值并选最优动作（手算题）</h3>
+    <p>沿用演示 3 的设定：$\gamma=0.9$。动作 $a_1$：$R=1$，以 0.7 到 $s_A$（$V=3$）、0.3 到 $s_B$（$V=1$）；动作 $a_2$：$R=2$，以 0.5 到 $s_A$（$V=3$）、0.5 到 $s_C$（$V=0$）。分别计算 $Q(s,a_1)$、$Q(s,a_2)$，并指出贪心策略应选哪个动作。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>动作 $a_1$：</strong>期望后继价值 $=0.7\times3+0.3\times1=2.40$；</p>
+      <p>$$Q(s,a_1)=1+0.9\times2.40=1+2.16=3.16$$</p>
+      <p><strong>动作 $a_2$：</strong>期望后继价值 $=0.5\times3+0.5\times0=1.50$；</p>
+      <p>$$Q(s,a_2)=2+0.9\times1.50=2+1.35=3.35$$</p>
+      <p>比较 $3.35>3.16$，故贪心策略 $\pi^{*}(s)=\arg\max_a Q(s,a)$ 应选择 <span class="term">$a_2$</span>。注意 $a_2$ 虽然后继期望价值更低，但即时奖励更高，在当前 $\gamma$ 下总分仍占优；若调小 $\gamma$，长期价值被压缩，结论可能改变，可在演示 3 中拖动 $\gamma$ 验证。</p>
+    </div></details>
+
+    <h3>练习 6：策略评估的一轮迭代（手算题）</h3>
+    <p>两状态 $s_1,s_2$，$\gamma=0.8$。固定策略下：$R(s_1)=2,\ R(s_2)=1$；$P(s_2\mid s_1)=1,\ P(s_1\mid s_2)=1$。上一轮价值估计 $V_k(s_1)=0,\ V_k(s_2)=0$。按贝尔曼期望方程计算一轮更新后的 $V_{k+1}(s_1),V_{k+1}(s_2)$，并再迭代一轮观察数值变化。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>贝尔曼期望更新：$V_{k+1}(s)=R(s)+\gamma\sum_{s'}P(s'\mid s)V_k(s')$。</p>
+      <p><strong>第一轮（$V_k=0$）：</strong></p>
+      <p>$$V_{k+1}(s_1)=2+0.8\times V_k(s_2)=2+0=2.00$$</p>
+      <p>$$V_{k+1}(s_2)=1+0.8\times V_k(s_1)=1+0=1.00$$</p>
+      <p><strong>第二轮（用上一步结果）：</strong></p>
+      <p>$$V_{k+2}(s_1)=2+0.8\times1.00=2.80$$</p>
+      <p>$$V_{k+2}(s_2)=1+0.8\times2.00=2.60$$</p>
+      <p>继续迭代将收敛到练习 3 的解析解 $V(s_1)\approx7.78,\ V(s_2)\approx7.22$。每一轮都把后继状态的价值按 $\gamma$ 折现并叠加即时奖励，这正是策略评估的备份过程。</p>
+    </div></details>
+
+    <h3>练习 7：库存策略的成本权衡（概念 + 编程）</h3>
+    <p>在演示 4 的库存模型中，分别实现“不补货”“每日补 1 件”“补到 3 件”三种策略，各模拟 1000 天，统计平均每日成本、平均缺货件数与平均库存，说明三者的成本结构差异，并猜测最优策略大致处于什么区间。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>不补货：</strong>库存很快耗尽，缺货惩罚占主导，长期成本高；<strong>补到 3 件：</strong>缺货最少，但期末库存高，持有成本上升；<strong>每日补 1 件：</strong>在两者之间。需求期望为 $0.3\times0+0.5\times1+0.2\times2=0.9$ 件/天，因此长期补货量需接近期望需求才能平衡缺货与持有。最优订货点 / 订货量应由 MDP 求解得到，通常是一个“库存低于阈值就补货”的阈值策略，而不是固定每天补同样数量。</p>
+    </div></details>
+
+    <h3>练习 8：单状态循环的折扣回报（手算题）</h3>
+    <p>仅有一个状态 $s$，执行动作后确定性地留在 $s$，每步获得相同即时奖励 $r=3$，折扣因子 $\gamma=0.9$。(1) 写出该状态价值满足的贝尔曼方程；(2) 解析求解 $V(s)$；(3) 说明当 $\gamma\to1$ 时 $V(s)$ 的变化及其含义。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1) 贝尔曼方程：</strong>状态不转移，后继仍是自身，故</p>
+      <p>$$V(s)=r+\gamma V(s)=3+0.9V(s)$$</p>
+      <p><strong>(2) 求解：</strong>移项得 $(1-\gamma)V(s)=r$，因此</p>
+      <p>$$V(s)=\frac{r}{1-\gamma}=\frac{3}{1-0.9}=30$$</p>
+      <p>也可由折扣回报级数直接验证：$V=3+3\gamma+3\gamma^{2}+\cdots=\frac{3}{1-\gamma}=30$。</p>
+      <p><strong>(3) 极限含义：</strong>当 $\gamma\to1$ 时 $\frac{r}{1-\gamma}\to\infty$，即不打折时无限步恒定奖励的累积回报发散。这正是折扣因子要求 $\gamma<1$ 的原因：它既保证级数收敛，也使压缩映射的收缩系数 $\gamma<1$，从而价值迭代存在唯一不动点；$\gamma$ 越接近 1，智能体越看重远期回报，但收敛也越慢。</p>
+    </div></details>
+
+    <h3>练习 9：MP 样本序列的发生概率（手算）</h3>
+    <p>沿用通勤马尔可夫链（Home / Late / Work，$P$ 见 1.2 节）。(1) 求序列 Home → Late → Work → Home 的发生概率；(2) 求序列 Home → Work → Work 的发生概率。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1)</strong> 各段概率连乘：$P=1\times P(\text{Late}\mid\text{Home})\times P(\text{Work}\mid\text{Late})\times P(\text{Home}\mid\text{Work})=1\times0.1\times1.0\times0.95=0.095$。</p>
+      <p><strong>(2)</strong> $P=1\times P(\text{Work}\mid\text{Home})\times P(\text{Work}\mid\text{Work})=1\times0.9\times0.05=0.045$。</p>
+      <p>注意 MP 中序列概率只由转移矩阵连乘得到，不含奖励；同一条链上不同序列的概率之和为 1。</p>
+    </div></details>
+
+    <h3>练习 10：MRP 贝尔曼方程回代校验（手算）</h3>
+    <p>通勤 MRP 取 $\gamma=0.5$，$R(\text{Home})=5,\ R(\text{Late})=-3,\ R(\text{Work})=-1$，已解得 $v(\text{Home})\approx5.676,\ v(\text{Late})\approx-2.130,\ v(\text{Work})\approx1.740$。请用 Work 状态的贝尔曼方程 $v(\text{Work})=R(\text{Work})+\gamma[0.95\,v(\text{Home})+0.05\,v(\text{Work})]$ 回代校验。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>代入数值：</p>
+      <p>$$\text{右端}=-1+0.5\times(0.95\times5.6764+0.05\times1.7398)=-1+0.5\times(5.3926+0.0870)=-1+2.7398=1.7398$$</p>
+      <p>与 $v(\text{Work})\approx1.740$ 一致，说明解满足贝尔曼方程。Home、Late 两状态同理可验；也可在“通勤 MRP 价值求解器”中改 $\gamma$ 与奖励，观察回代残差如何变化。</p>
+    </div></details>
+
+    <div class="note">思考题：策略迭代每轮要做完整策略评估，值迭代把评估与改进合并。在状态空间很大时，为什么值迭代往往更易实现？两者各自的收敛代价如何？</div>
+  </div>
+</section>
+
+<!-- 拓展阅读：代表性文献 -->
+  <section id="sec-refs">
+  <h2 class="reveal">十四、拓展阅读：代表性文献</h2>
+  <div class="card reveal">
+    <p>以下文献分为「经典奠基」与「近年进展（2021 年以来）」两组，各 2 篇与 3 篇；著录含作者、标题、期刊 / 出版社、卷号、期号、页码与年份，链接均为 DOI 持久标识或 arXiv / 官方存档，可直接访问。</p>
+    <h3>经典奠基文献</h3>
+    <h3>[1] A Markovian Decision Process <span class="badge">经典</span></h3>
+    <p>Bellman, R. (1957). A Markovian Decision Process. <em>Journal of Mathematics and Mechanics (现 Indiana University Mathematics Journal)</em>, 6(4), 679–684. DOI: 10.1512/iumj.1957.6.56038.</p>
+    <p><a href="https://doi.org/10.1512/iumj.1957.6.56038" target="_blank" rel="noopener">https://doi.org/10.1512/iumj.1957.6.56038</a></p>
+    <h3>[2] Markov Decision Processes: Discrete Stochastic Dynamic Programming <span class="badge">经典</span></h3>
+    <p>Puterman, M. L. (1994). Markov Decision Processes: Discrete Stochastic Dynamic Programming. <em>Wiley-Interscience, New York</em>.</p>
+    <p>ISBN 978-0471619826（经典专著，无在线 DOI）</p>
+    <h3>近年进展（2021 年以来）</h3>
+    <h3>[3] Model-based Reinforcement Learning: A Survey <span class="badge">近年</span></h3>
+    <p>Moerland, T. M., Broekens, J., Plaat, A., Jonker, C. M. (2023). Model-based Reinforcement Learning: A Survey. <em>Foundations and Trends in Machine Learning</em>, 16(1), 1–118. DOI: 10.1561/2200000086.</p>
+    <p><a href="https://doi.org/10.1561/2200000086" target="_blank" rel="noopener">https://doi.org/10.1561/2200000086</a> ｜ 开放全文：<a href="https://arxiv.org/abs/2006.16712" target="_blank" rel="noopener">arXiv:2006.16712</a></p>
+    <h3>[4] A Survey on Model-based Reinforcement Learning <span class="badge">近年</span></h3>
+    <p>Luo, F.-M., Xu, T., Lai, H., Chen, X.-H., Zhang, W., Yu, Y. (2024). A Survey on Model-based Reinforcement Learning. <em>Science China Information Sciences</em>, 67(2), 121101. DOI: 10.1007/s11432-022-3696-5.</p>
+    <p><a href="https://doi.org/10.1007/s11432-022-3696-5" target="_blank" rel="noopener">https://doi.org/10.1007/s11432-022-3696-5</a></p>
+    <h3>[5] Recent Progress in Reinforcement Learning and Adaptive Dynamic Programming for Advanced Control Applications <span class="badge">近年</span></h3>
+    <p>Wang, D., Gao, N., Liu, D., Li, J., Lewis, F. L. (2024). Recent Progress in Reinforcement Learning and Adaptive Dynamic Programming for Advanced Control Applications. <em>IEEE/CAA Journal of Automatica Sinica</em>, 11(1), 18–36. DOI: 10.1109/JAS.2023.123843.</p>
+    <p><a href="https://doi.org/10.1109/JAS.2023.123843" target="_blank" rel="noopener">https://doi.org/10.1109/JAS.2023.123843</a></p>
+  </div>
+  </section>
+
+</main>
+
+<footer><div class="wrap">硕士生课程《人工智能数学方法（第三季）》· 第二讲 MDP 与动态规划 · 2026年</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* 滚动渐显 */
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 演示 1：折扣回报计算器 */
+$('btnCalc').onclick=()=>{
+  const seq=$('rewSeq').value.split(',').map(x=>parseFloat(x.trim())).filter(x=>!isNaN(x));
+  const gamma=parseFloat($('gammaIn').value);
+  const out=$('returnOut');
+  if(seq.length===0||isNaN(gamma)){out.textContent='请输入有效奖励序列与 γ。';return;}
+  let G=0,terms=[];const contrib=seq.map((r,k)=>{const w=Math.pow(gamma,k);const c=w*r;G+=c;return {r,k,w,c};});
+  terms=contrib.map(t=>`${t.w.toFixed(3)}×(${t.r})`);
+  out.innerHTML=`$$G_t = ${terms.join(' + ')} = \\mathbf{${G.toFixed(3)}}$$<br>共 ${seq.length} 期，γ = ${gamma}。`;
+  reTypeset(out);
+  const ana=$('returnAnalyze');
+  const G0=seq.reduce((s,r)=>s+r,0);
+  const weights=seq.map((_,k)=>Math.pow(gamma,k));
+  const early=weights.slice(0,2).reduce((a,b)=>a+b,0)/weights.reduce((a,b)=>a+b,0);
+  const pos=contrib.filter(t=>t.c>0).reduce((s,t)=>s+t.c,0);
+  const neg=contrib.filter(t=>t.c<0).reduce((s,t)=>s+t.c,0);
+  ana.innerHTML=`数据解读：γ=${gamma} 下总回报 $G_t=${G.toFixed(3)}$；若 γ=0（只看当期），回报为 $G_0=${G0.toFixed(3)}$。前两期权重之和占总权重的 <b>${(early*100).toFixed(1)}%</b>：γ 越接近 1，远期期权重衰减越慢，早期与远期奖励的差距被压缩；γ 越小，早期奖励主导，远期惩罚/收益被迅速遗忘。正贡献合计 <b>${pos.toFixed(3)}</b>，负贡献合计 <b>${neg.toFixed(3)}</b>。可把 γ 在 0.1～1 之间来回切换重新计算，观察同一奖励序列的总回报如何随 γ 单调变化。`;
+  reTypeset(ana);
+};
+
+/* 演示 2：网格世界值迭代 */
+const GW={size:4,gamma:0.9,stepCost:-0.04,iter:0,goal:[0,3],pit:[2,1],obstacle:[1,2],V:[],policy:[],maxDelta:0};
+function gwReadParams(){
+  GW.gamma=parseFloat($('viGamma').value)||0.9;
+  GW.stepCost=parseFloat($('viCost').value)||-0.04;
+  $('viGammaVal').textContent=GW.gamma.toFixed(2);
+}
+function gwInit(){
+  gwReadParams();
+  GW.V=Array.from({length:GW.size},()=>new Array(GW.size).fill(0));
+  GW.policy=Array.from({length:GW.size},()=>new Array(GW.size).fill(''));
+  GW.iter=0;GW.maxDelta=0;
+}
+function gwTerminal(r,c){
+  return (r===GW.goal[0]&&c===GW.goal[1])||(r===GW.pit[0]&&c===GW.pit[1])||(r===GW.obstacle[0]&&c===GW.obstacle[1]);
+}
+const DIRS=[[-1,0,'↑'],[1,0,'↓'],[0,-1,'←'],[0,1,'→']];
+function gwStep(){
+  gwReadParams();
+  const newV=GW.V.map(row=>row.slice());let delta=0;
+  for(let r=0;r<GW.size;r++)for(let c=0;c<GW.size;c++){
+    if(gwTerminal(r,c))continue;
+    let best=-Infinity,bestAct='';
+    for(const[dr,dc,arw]of DIRS){
+      let nr=r+dr,nc=c+dc;
+      if(nr<0||nr>=GW.size||nc<0||nc>=GW.size||(nr===GW.obstacle[0]&&nc===GW.obstacle[1])){nr=r;nc=c;}
+      let reward=GW.stepCost;
+      if(nr===GW.goal[0]&&nc===GW.goal[1])reward=1;
+      if(nr===GW.pit[0]&&nc===GW.pit[1])reward=-1;
+      const val=reward+GW.gamma*GW.V[nr][nc];
+      if(val>best){best=val;bestAct=arw;}
+    }
+    newV[r][c]=best;GW.policy[r][c]=bestAct;
+    delta=Math.max(delta,Math.abs(best-GW.V[r][c]));
+  }
+  GW.V=newV;GW.maxDelta=delta;GW.iter++;gwRender();
+}
+function gwRender(){
+  const el=$('gridworld');el.innerHTML='';
+  for(let r=0;r<GW.size;r++)for(let c=0;c<GW.size;c++){
+    const div=document.createElement('div');div.className='cell';
+    let label='',v=GW.V[r][c].toFixed(2);
+    if(r===GW.goal[0]&&c===GW.goal[1]){div.classList.add('goal');label='目标';v='+1.00';}
+    else if(r===GW.pit[0]&&c===GW.pit[1]){div.classList.add('pit');label='陷阱';v='−1.00';}
+    else if(r===GW.obstacle[0]&&c===GW.obstacle[1]){div.classList.add('obstacle');label='障碍';v='—';}
+    div.innerHTML=`<span class="arrow">${GW.policy[r][c]||''}</span><span class="v">${v}</span><span style="font-size:13.5px;color:#51647a">${label}</span>`;
+    el.appendChild(div);
+  }
+  $('viIter').textContent=GW.iter;
+  const ana=$('gwAnalyze');
+  if(ana){
+    const vals=[];
+    for(let r=0;r<GW.size;r++)for(let c=0;c<GW.size;c++)if(!gwTerminal(r,c))vals.push(GW.V[r][c]);
+    if(!vals.length){ana.innerHTML='点击“值迭代一步”开始更新。';return;}
+    const vmin=Math.min(...vals),vmax=Math.max(...vals);
+    const conv=GW.maxDelta<1e-3;
+    ana.innerHTML=`数据解读：γ=${GW.gamma.toFixed(2)}，每步代价 ${GW.stepCost.toFixed(2)}，已迭代 <b>${GW.iter}</b> 轮。非终端状态价值区间 $[${vmin.toFixed(3)},\\;${vmax.toFixed(3)}]$；相邻两轮最大更新幅度 $\\max_s|V_{k+1}(s)-V_k(s)|=$<b>${GW.maxDelta.toFixed(4)}</b>，${conv?'已基本收敛（更新幅度小于 0.001）。':'尚未收敛，继续迭代后价值将趋于稳定。'} 价值越靠近目标越高、越靠近陷阱越低；γ 越大，远期目标的价值越能向远处传播，远处状态价值也越高；每步代价越负，智能体越倾向于尽快到达目标、绕开迂回路径。`;
+    reTypeset(ana);
+  }
+}
+let gwTimer=null;
+$('viStep').onclick=gwStep;
+$('viAuto').onclick=()=>{
+  if(gwTimer){clearInterval(gwTimer);gwTimer=null;$('viAuto').textContent='自动迭代';return;}
+  $('viAuto').textContent='暂停';
+  gwTimer=setInterval(()=>{if(GW.iter>=30){clearInterval(gwTimer);gwTimer=null;$('viAuto').textContent='自动迭代';return;}gwStep();},250);
+};
+$('viReset').onclick=()=>{clearInterval(gwTimer);gwTimer=null;$('viAuto').textContent='自动迭代';gwInit();gwRender();};
+$('viGamma').oninput=()=>{gwInit();gwRender();};
+$('viCost').oninput=()=>{gwInit();gwRender();};
+gwInit();gwRender();
+
+/* 演示 3：动作价值比较 */
+const CMP={q:{a1:null,a2:null}};
+function cmpRead(key){
+  const R=parseFloat($(key+'R').value)||0;
+  const p1=parseFloat($(key+'p1').value)||0,v1=parseFloat($(key+'v1').value)||0;
+  const p2=parseFloat($(key+'p2').value)||0,v2=parseFloat($(key+'v2').value)||0;
+  return {R,trans:[[p1,v1],[p2,v2]],name:key==='a1'?'$a_1$':'$a_2$'};
+}
+function cmpCalc(key){
+  const gamma=parseFloat($('cmpGamma').value)||0.9;
+  const d=cmpRead(key);
+  const exp=d.trans.reduce((s,[p,v])=>s+p*v,0);
+  const q=d.R+gamma*exp;
+  CMP.q[key]={q,exp,R:d.R};
+  const terms=d.trans.map(([p,v])=>`${p}\\times ${v}`).join('+');
+  $('cmpOut').innerHTML=`动作 ${d.name}：$Q=${d.R}+${gamma}\\times(${terms})=${d.R}+${gamma}\\times${exp.toFixed(2)}=\\mathbf{${q.toFixed(3)}}$`;
+  reTypeset($('cmpOut'));
+  cmpCompare();
+}
+function cmpCompare(){
+  const box=$('cmpBest');
+  if(CMP.q.a1===null||CMP.q.a2===null){box.style.display='none';return;}
+  box.style.display='block';
+  const {q:q1,exp:e1,R:r1}=CMP.q.a1,{q:q2,exp:e2,R:r2}=CMP.q.a2;
+  const best=q1>=q2?'$a_1$':'$a_2$';
+  let thr='';
+  const den=e1-e2;
+  if(Math.abs(den)>1e-9){
+    const gstar=(r2-r1)/den;
+    if(gstar>=0&&gstar<=1){
+      thr=`两动作无差异的临界折扣因子 $\\gamma^*=${gstar.toFixed(3)}$：当 γ 大于该值时，远期期望价值更高的动作 $a_1$ 占优；γ 小于该值时，即时奖励更高的动作 $a_2$ 占优。`;
+    }else{
+      thr=`在 $\\gamma\\in[0,1]$ 内两动作不发生翻转（临界 $\\gamma^*=${gstar.toFixed(3)}$ 落在区间外）。`;
+    }
+  }else{thr='两动作期望后继价值相同，优劣只由即时奖励决定，不随 γ 翻转。';}
+  box.innerHTML=`当前比较：$Q(s,a_1)=${q1.toFixed(3)}$，$Q(s,a_2)=${q2.toFixed(3)}$，贪心选择 <span class="hl">${best}</span>（差值 ${Math.abs(q1-q2).toFixed(3)}）。$a_1$ 期望后继价值 ${e1.toFixed(2)}、$a_2$ 期望后继价值 ${e2.toFixed(2)}。${thr} 可修改表格中的奖励、概率或后继价值后重新计算，观察 Q 值与最优动作如何变化。`;
+  reTypeset(box);
+}
+$('cmpA1').onclick=()=>cmpCalc('a1');
+$('cmpA2').onclick=()=>cmpCalc('a2');
+$('cmpReset').onclick=()=>{CMP.q={a1:null,a2:null};$('cmpOut').textContent='点击动作按钮，查看该动作的奖励、期望后继价值与 Q 值。';cmpCompare();};
+
+/* 演示 4：库存管理模拟（逐日动态 + 曲线） */
+const INV={stock:2,total:0,days:0,short:0,holdCost:0,shortCost:0,policy:'p0',hStock:[],hCost:[],hDemand:[],timer:null};
+const invBtns={p0:$('invP0'),p1:$('invP1'),p3:$('invP3')};
+const invPolicyName={p0:'不补货',p1:'每日补 1 件',p3:'补到 3 件'};
+function invParams(){
+  let p0=parseFloat($('invP0d').value)||0,p1=parseFloat($('invP1d').value)||0,p2=parseFloat($('invP2d').value)||0;
+  const s=p0+p1+p2;if(s<=0){p0=0.3;p1=0.5;p2=0.2;}
+  return {p0:p0/s,p1:p1/s,p2:p2/s,hold:parseFloat($('invHold').value)||0.1,short:parseFloat($('invShortPen').value)||1.0};
+}
+function invDemand(){const pr=invParams();const r=Math.random();return r<pr.p0?0:(r<pr.p0+pr.p1?1:2);}
+function invOrder(){
+  if(INV.policy==='p0')return 0;
+  if(INV.policy==='p1')return 1;
+  return Math.max(0,3-INV.stock);
+}
+function invDay(){
+  const pr=invParams();
+  const order=invOrder();
+  INV.stock+=order;
+  const demand=invDemand();
+  const end=Math.max(0,INV.stock-demand);
+  const short=Math.max(0,demand-INV.stock);
+  const hCost=end*pr.hold,sCost=short*pr.short;
+  const cost=hCost+sCost;
+  INV.stock=end;INV.total+=cost;INV.days++;INV.short+=short;INV.holdCost+=hCost;INV.shortCost+=sCost;
+  INV.hStock.push(end);INV.hCost.push(INV.total);INV.hDemand.push(demand);
+  $('invDemand').textContent=demand;$('invStock').textContent=end;
+  $('invCost').textContent=cost.toFixed(2);$('invTotal').textContent=INV.total.toFixed(2);
+  $('invDays').textContent=INV.days;$('invShort').textContent=INV.short;
+  invChart();invAnalyze();
+}
+function invChart(){
+  const cv=$('invCanvas');const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad=34;ctx.clearRect(0,0,W,H);
+  const n=INV.hStock.length;if(!n)return;
+  const maxCost=Math.max(1,...INV.hCost);
+  const X=i=>pad+(W-2*pad)*(n===1?0.5:i/(30-1));
+  const Ystock=v=>H-pad-(H-2*pad)*(v/3);
+  const Ycost=v=>H-pad-(H-2*pad)*(v/maxCost);
+  ctx.strokeStyle='#e6edf3';ctx.lineWidth=1;
+  for(let g=0;g<=3;g++){const y=Ystock(g);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  ctx.font='14.5px sans-serif';ctx.fillStyle='#51647a';
+  for(let g=0;g<=3;g++)ctx.fillText(g,6,Ystock(g)+4);
+  ctx.fillText('成本',W-pad-44,16);
+  // 库存蓝线
+  ctx.strokeStyle='#2f6db3';ctx.lineWidth=2.5;ctx.beginPath();
+  INV.hStock.forEach((v,i)=>{const x=X(i),y=Ystock(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  // 累计成本橙线
+  ctx.strokeStyle='#d98a2b';ctx.lineWidth=2.5;ctx.beginPath();
+  INV.hCost.forEach((v,i)=>{const x=X(i),y=Ycost(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.fillStyle='#2f6db3';ctx.fillText('库存',pad+4,H-10);
+  ctx.fillStyle='#d98a2b';ctx.fillText('累计成本',pad+58,H-10);
+}
+function invAnalyze(){
+  const box=$('invAnalyze');if(!box)return;
+  const pr=invParams();const expDemand=pr.p1*1+pr.p2*2;
+  if(INV.days===0){box.innerHTML=`当前参数：需求期望 ${expDemand.toFixed(2)} 件/日，持有成本 ${pr.hold}/件·日，缺货罚 ${pr.short}/件。点击“模拟一天”或“自动模拟 30 天”，观察库存波动与累计成本增长。`;return;}
+  const avg=INV.total/INV.days;
+  const rate=INV.days? (INV.short/INV.days):0;
+  const hShare=INV.total>0?INV.holdCost/INV.total:0;
+  let tip='';
+  if(INV.policy==='p0')tip='不补货策略下库存很快被需求耗尽，缺货罚款远高于持有成本，长期日均成本偏高。';
+  else if(INV.policy==='p1')tip='每日补 1 件在缺货与持有之间折中，库存大致维持在低位运行，是较稳妥的中间策略。';
+  else tip='补到 3 件库存偏高，缺货少但持有成本累积较快，适合需求波动更大的情形。';
+  box.innerHTML=`结果解读：当前策略“${invPolicyName[INV.policy]}”已运行 ${INV.days} 天，累计成本 ${INV.total.toFixed(2)}（其中持有成本 ${INV.holdCost.toFixed(2)}、缺货罚 ${INV.shortCost.toFixed(2)}，持有占比 <b>${(hShare*100).toFixed(1)}%</b>），日均成本 ${avg.toFixed(3)}，累计缺货 ${INV.short} 件（平均每日缺货 ${rate.toFixed(2)} 件），期末库存 ${INV.stock} 件。设定需求期望 ${expDemand.toFixed(2)} 件/日、持有 ${pr.hold}/件、缺货罚 ${pr.short}/件。${tip} 若调高缺货罚或提高需求波动，缺货代价权重上升，备货更积极的策略优势增大；若调高持有成本，则应压低库存。三种策略的成本权衡，正是值迭代 / 策略迭代在库存 MDP 中需要求解的长期最优问题。`;
+}
+function invStop(){if(INV.timer){clearInterval(INV.timer);INV.timer=null;$('invPlay').textContent='自动模拟 30 天';}}
+function invSetPolicy(p){INV.policy=p;Object.values(invBtns).forEach(b=>b.classList.remove('sel'));invBtns[p].classList.add('sel');}
+$('invP0').onclick=()=>{invStop();invSetPolicy('p0');};
+$('invP1').onclick=()=>{invStop();invSetPolicy('p1');};
+$('invP3').onclick=()=>{invStop();invSetPolicy('p3');};
+$('invDay').onclick=()=>{invStop();invDay();};
+$('invPlay').onclick=()=>{
+  if(INV.timer){invStop();return;}
+  $('invPlay').textContent='暂停';
+  INV.timer=setInterval(()=>{if(INV.days>=30){invStop();return;}invDay();},300);
+};
+$('invReset').onclick=()=>{invStop();INV.stock=parseFloat($('invInitStock').value)||2;INV.total=0;INV.days=0;INV.short=0;INV.holdCost=0;INV.shortCost=0;INV.hStock=[];INV.hCost=[];INV.hDemand=[];invSetPolicy('p0');
+  $('invDemand').textContent='—';$('invStock').textContent=INV.stock;$('invCost').textContent='0.00';
+  $('invTotal').textContent='0.00';$('invDays').textContent='0';$('invShort').textContent='0';
+  invChart();invAnalyze();};
+invAnalyze();
+
+/* 演示 5：导航 MDP 路径规划 */
+const NAV={N:5,start:[4,0],blocks:[[1,1],[2,2],[3,1]],V:[],policy:[],path:[],iter:0};
+const NAV_DIRS=[[-1,0,'↑'],[1,0,'↓'],[0,-1,'←'],[0,1,'→']];
+function navGoal(){const g=$('navGoal').value.split(',').map(Number);return g;}
+function navBlocked(r,c){if(!$('navBlock').checked)return false;return NAV.blocks.some(b=>b[0]===r&&b[1]===c);}
+function navSolve(){
+  const [gr,gc]=navGoal();
+  const gamma=parseFloat($('navGamma').value)||0.9, cost=parseFloat($('navCost').value)||-0.04;
+  NAV.V=Array.from({length:NAV.N},()=>new Array(NAV.N).fill(0));
+  NAV.policy=Array.from({length:NAV.N},()=>new Array(NAV.N).fill(''));
+  let iter=0,delta=1;
+  while(delta>1e-4&&iter<100){
+    delta=0;const nv=NAV.V.map(r=>r.slice());
+    for(let r=0;r<NAV.N;r++)for(let c=0;c<NAV.N;c++){
+      if((r===gr&&c===gc)||navBlocked(r,c))continue;
+      let best=-Infinity,ba='';
+      for(const[dr,dc,ar]of NAV_DIRS){
+        let nr=r+dr,nc=c+dc;
+        if(nr<0||nr>=NAV.N||nc<0||nc>=NAV.N||navBlocked(nr,nc)){nr=r;nc=c;}
+        let rew=cost;if(nr===gr&&nc===gc)rew=1;
+        const val=rew+gamma*NAV.V[nr][nc];
+        if(val>best){best=val;ba=ar;}
+      }
+      nv[r][c]=best;NAV.policy[r][c]=ba;delta=Math.max(delta,Math.abs(best-NAV.V[r][c]));
+    }
+    NAV.V=nv;iter++;
+  }
+  NAV.iter=iter;
+  // 回溯路径
+  let [r,c]=NAV.start;const path=[[r,c]];const seen=new Set();
+  while(!(r===gr&&c===gc)&&path.length<25){
+    const ar=NAV.policy[r][c];const d=NAV_DIRS.find(x=>x[2]===ar);if(!d)break;
+    let nr=r+d[0],nc=c+d[1];
+    if(nr<0||nr>=NAV.N||nc<0||nc>=NAV.N||navBlocked(nr,nc))break;
+    r=nr;c=nc;const k=r+','+c;if(seen.has(k))break;seen.add(k);path.push([r,c]);
+  }
+  NAV.path=path;navRender();
+}
+function navRender(){
+  const cv=$('navCanvas'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  if(!NAV.V.length){ctx.clearRect(0,0,W,H);return;}
+  const pad=24,cell=(W-2*pad)/NAV.N;ctx.clearRect(0,0,W,H);
+  const [gr,gc]=navGoal();
+  const allV=NAV.V.flat().filter(v=>isFinite(v));
+  const vmax=Math.max(0.01,...allV),vmin=Math.min(0,...allV);
+  for(let r=0;r<NAV.N;r++)for(let c=0;c<NAV.N;c++){
+    const x=pad+c*cell,y=pad+r*cell;
+    if(navBlocked(r,c)){ctx.fillStyle='#c9d4de';ctx.fillRect(x+2,y+2,cell-4,cell-4);ctx.fillStyle='#51647a';ctx.font='18px sans-serif';ctx.fillText('▓',x+cell/2-6,y+cell/2+6);continue;}
+    let v=NAV.V[r][c];
+    if(r===gr&&c===gc){ctx.fillStyle='#d8f3dc';}
+    else{const t=(v-vmin)/((vmax-vmin)||1);ctx.fillStyle=`rgba(47,109,179,${0.12+0.5*t})`;}
+    ctx.fillRect(x+2,y+2,cell-4,cell-4);
+    ctx.fillStyle='#1e2f3d';ctx.font='14.5px sans-serif';ctx.fillText(v.toFixed(2),x+6,y+cell/2-4);
+    const ar=NAV.policy[r][c];if(ar){ctx.font='19px sans-serif';ctx.fillStyle='#2563a8';ctx.fillText(ar,x+cell/2-6,y+cell/2+16);}
+  }
+  // 路径
+  ctx.strokeStyle='#d98a2b';ctx.lineWidth=3;ctx.beginPath();
+  NAV.path.forEach(([r,c],i)=>{const x=pad+c*cell+cell/2,y=pad+r*cell+cell/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke();
+  // 起点/目标标记
+  ctx.fillStyle='#2563a8';ctx.beginPath();ctx.arc(pad+NAV.start[1]*cell+cell/2,pad+NAV.start[0]*cell+cell/2,7,0,7);ctx.fill();
+  ctx.fillStyle='#157347';ctx.font='14.5px sans-serif';ctx.fillText('★ 目标',pad+gc*cell+4,pad+gr*cell+18);
+  $('navIter').textContent=NAV.iter;
+  const ana=$('navAnalyze');
+  if(!NAV.V.length){ana.innerHTML='点击“求解最优策略”，值迭代后这里给出路径与价值分析。';return;}
+  const [sr,sc]=NAV.start;const vStart=NAV.V[sr][sc];
+  const L=NAV.path.length-1;
+  const gamma=parseFloat($('navGamma').value)||0.9,cost=parseFloat($('navCost').value)||-0.04;
+  let ret=0;for(let k=0;k<L;k++)ret+=Math.pow(gamma,k)*cost;ret+=Math.pow(gamma,L)*1;
+  const reach=NAV.path[NAV.path.length-1][0]===gr&&NAV.path[NAV.path.length-1][1]===gc;
+  ana.innerHTML=`数据解读：值迭代 ${NAV.iter} 轮收敛，起点最优价值 $V(\\text{起点})=${vStart.toFixed(3)}$。最优路径长 <b>${L}</b> 步，${reach?'已到达目标':'在障碍/边界处中断'}，路径折扣回报约 ${ret.toFixed(3)}（步长代价 ${cost}，目标奖励 $+1$，γ=${gamma.toFixed(2)}）。障碍使部分方向不可达，策略会绕开阻隔格；步长代价越负，路径越短、迂回越少；γ 越大，价值越能从目标向远处格子传播，远处格子价值也越高。切换目标位置或障碍开关后重新求解，可对比路径走向与起点价值的变化。`;
+  reTypeset(ana);
+}
+$('navSolve').onclick=navSolve;
+$('navReset').onclick=()=>{NAV.V=[];NAV.policy=[];NAV.path=[];$('navIter').textContent='0';navRender();};
+['navGoal','navGamma','navCost','navBlock'].forEach(id=>$(id).addEventListener('change',navSolve));
+navRender();
+
+/* 前置演示：通勤 MRP 价值求解器（解 (I-γP)v=R） */
+const MRP_P=[[0,0.1,0.9],[0,0,1],[0.95,0,0.05]];
+const MRP_NAMES=['Home','Late','Work'];
+function mrpSolve(){
+  const R=[parseFloat($('mrpRHome').value)||0,parseFloat($('mrpRLate').value)||0,parseFloat($('mrpRWork').value)||0];
+  let gamma=parseFloat($('mrpGamma').value);
+  if(isNaN(gamma)||gamma<0)gamma=0; if(gamma>0.99)gamma=0.99;
+  // 构造增广矩阵 A v = R，A = I - γP
+  const M=MRP_P.map((row,i)=>{
+    const a=row.map((p,j)=> (i===j?1:0) - gamma*p);
+    return [...a,R[i]];
+  });
+  for(let c=0;c<3;c++){
+    let piv=c;
+    for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[piv][c]))piv=r;
+    [M[c],M[piv]]=[M[piv],M[c]];
+    const div=M[c][c];
+    if(Math.abs(div)<1e-10){$('mrpAnalyze').innerHTML='系数矩阵接近奇异（γ 过高或参数异常），请降低 γ 后重试。';return;}
+    for(let j=c;j<4;j++)M[c][j]/=div;
+    for(let r=0;r<3;r++)if(r!==c){const f=M[r][c];for(let j=c;j<4;j++)M[r][j]-=f*M[c][j];}
+  }
+  const v=M.map(row=>row[3]);
+  $('mrpVHome').textContent=v[0].toFixed(3);
+  $('mrpVLate').textContent=v[1].toFixed(3);
+  $('mrpVWork').textContent=v[2].toFixed(3);
+  // 贝尔曼回代校验：v' = R + γ P v
+  let residual=0;
+  const vv=v.map((_,i)=>R[i]+gamma*MRP_P[i].reduce((s,p,j)=>s+p*v[j],0));
+  v.forEach((x,i)=>{residual=Math.max(residual,Math.abs(x-vv[i]));});
+  const ana=$('mrpAnalyze');
+  const base=R.map(x=>x.toFixed(3)).join(', ');
+  const def=(Math.abs(gamma-0.5)<1e-9&&R[0]===5&&R[1]===-3&&R[2]===-1);
+  ana.innerHTML=`求解结果：$v(${MRP_NAMES[0]})=${v[0].toFixed(3)}$，$v(${MRP_NAMES[1]})=${v[1].toFixed(3)}$，$v(${MRP_NAMES[2]})=${v[2].toFixed(3)}$。贝尔曼回代最大残差 $\\max_s\\left|v(s)-\\left(R_s+\\gamma\\sum_{s'}P_{ss'}v(s')\\right)\\right|$ = ${residual.toExponential(2)}，接近 0 说明解满足方程。γ=0 时价值退化为当期奖励（$v=R=(${base})$）；γ 越大，后继状态价值对当前价值的传导越强，状态间价值差异被放大。${def?'当前为课件默认参数，解析解约为 $5.676 / -2.130 / 1.740$，可对照手算结果。':''}`;
+  reTypeset(ana);
+}
+$('mrpSolve').onclick=mrpSolve;
+$('mrpReset').onclick=()=>{
+  $('mrpRHome').value=5;$('mrpRLate').value=-3;$('mrpRWork').value=-1;$('mrpGamma').value=0.5;
+  mrpSolve();
+};
+['mrpRHome','mrpRLate','mrpRWork','mrpGamma'].forEach(id=>$(id).addEventListener('change',mrpSolve));
+mrpSolve();
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
