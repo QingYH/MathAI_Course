@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第三讲 · 强化学习与 Q-learning | 人工智能数学方法（第三季）</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;700&display=swap">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root{
+    --bg:#f5f9fc; --card:#ffffff; --ink:#1e2f3d; --sub:#51647a;
+    --primary:#2563a8; --primary-soft:#e6f0f9; --accent:#2c8a8a; --accent-soft:#e4f3f2;
+    --hl:#fff2bf; --hl-ink:#8a5a00; --line:#dbe7f0;
+    --shadow:0 6px 22px rgba(37,99,168,.10); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:var(--bg);background-image:radial-gradient(circle at 1.5px 1.5px, rgba(37,99,168,.10) 1.4px, transparent 1.5px),linear-gradient(rgba(44,138,138,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(44,138,138,.045) 1px, transparent 1px);background-size:34px 34px,34px 34px,34px 34px;color:var(--ink);font-size:19px;line-height:1.9;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px;}
+  header.hero{background:radial-gradient(circle at 2px 2px, rgba(255,255,255,.13) 2px, transparent 2.6px),linear-gradient(135deg,#2563a8 0%,#2c8a8a 100%);background-size:46px 46px,cover;color:#fff;padding:46px 0 38px;}
+  header.hero .kicker{font-size:16px;letter-spacing:3px;opacity:.85;margin-bottom:10px;}
+  header.hero h1{font-size:clamp(26px,4.5vw,38px);font-weight:900;letter-spacing:1px;}
+  header.hero p{margin-top:12px;font-size:clamp(15px,2.2vw,18px);opacity:.92;max-width:760px;}
+  .back-home{display:inline-flex;align-items:center;gap:8px;margin-top:20px;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-radius:999px;font-size:15px;}
+  .back-home:hover{background:rgba(255,255,255,.12);}
+  nav.toc{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+  nav.toc .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px;}
+  nav.toc a{display:inline-block;color:var(--primary);text-decoration:none;font-size:15px;padding:7px 13px;border-radius:20px;flex:0 0 auto;}
+  nav.toc a:hover{background:var(--primary-soft);}
+  section{padding:38px 0 8px;}
+  h2{font-size:clamp(24px,3.4vw,32px);font-weight:900;color:var(--primary);margin-bottom:16px;padding-left:14px;border-left:5px solid var(--accent);}
+  h3{font-size:21px;font-weight:700;color:var(--ink);margin:22px 0 10px;}
+  p{margin:10px 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;}
+  .hl{background:var(--hl);color:var(--hl-ink);font-weight:700;padding:1px 6px;border-radius:5px;}
+  .term{color:var(--primary);font-weight:700;}
+  .note{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17.5px;}
+  .formula{background:#fbfdff;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin:14px 0;overflow-x:auto;}
+  ul,ol{padding-left:24px;margin:10px 0;}
+  li{margin:7px 0;}
+  code{background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:5px;font-size:15px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre{background:#1f3346;color:#eaf3fb;border-radius:12px;padding:16px;overflow-x:auto;font-size:14.5px;line-height:1.7;margin:12px 0;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre code{background:transparent;color:inherit;padding:0;}
+  table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:17px;}
+  table.data th,table.data td{border:1px solid var(--line);padding:9px 12px;text-align:left;}
+  table.data th{background:var(--primary-soft);color:var(--primary);}
+  .demo-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;}
+  .demo-head h3{margin:0;}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:15px;font-weight:700;padding:3px 10px;border-radius:12px;}
+  button.btn{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;}
+  button.btn.secondary{background:var(--accent);}
+  button.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  button.btn:active{transform:scale(.97);}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;}
+  .stat{font-size:17.5px;color:var(--sub);}
+  .stat b{color:var(--ink);}
+  input.inp{font-family:inherit;font-size:17.5px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;width:110px;}
+  label.ctl{font-size:15px;color:var(--sub);}
+  input[type=range]{width:130px;}
+  .gridworld{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:460px;margin:0 auto;}
+  .cell{aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;gap:2px;border:1px solid var(--line);background:#f2f7fb;}
+  .cell .v{font-weight:700;font-variant-numeric:tabular-nums;}
+  .cell .arrow{font-size:17px;}
+  .cell.goal{background:#d8f3dc;border-color:#95d5a8;}
+  .cell.obstacle{background:#c9d4de;}
+  .cell.agent{outline:3px solid var(--primary);outline-offset:-3px;}
+  canvas{max-width:100%;height:auto;display:block;margin:0 auto;}
+  .gen-output{min-height:60px;background:#fbfdff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18.5px;line-height:1.9;}
+  button.btn.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:14px;}
+  .kv .box{background:#f6f8f7;border-radius:12px;padding:16px;}
+  .kv .box b{display:block;color:var(--primary);margin-bottom:4px;}
+  .arm{background:#f2f7fb;border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .arm .row{display:flex;align-items:center;gap:10px;margin:6px 0;}
+  .arm .row .lbl{width:64px;font-weight:700;}
+  .arm .bar-bg{flex:1;background:#e6eef5;border-radius:8px;height:18px;overflow:hidden;}
+  .arm .bar{height:100%;border-radius:8px;}
+  .arm .meta{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums;}
+  details{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdff;}
+  summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--accent);list-style:none;}
+  summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  details[open] summary{border-bottom:1px solid var(--line);}
+  details .solution{padding:12px 16px;}
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .65s ease,transform .65s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+  footer{padding:30px 0 50px;color:var(--sub);font-size:15px;text-align:center;}
+  .analysis{background:#f0fdf4;border-left:4px solid #22a06b;border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17px;color:#1f3d2e;}
+  .analysis b{color:#157347;}
+  .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0;font-size:17px;}
+  .param-row label{color:var(--sub);font-weight:600;}
+  .param-row input[type=number]{width:84px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17px;text-align:center;font-family:inherit;}
+  .param-row .rv{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:48px;}
+  /* ===== 网页 / 幻灯片双模式 ===== */
+  .mode-toggle{margin-left:auto;background:#fff;color:var(--primary);border:1.5px solid var(--primary);border-radius:20px;padding:7px 15px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;flex:0 0 auto;}
+  .mode-toggle:hover{background:var(--primary-soft);}
+  .slide-bar{position:fixed;top:0;left:0;right:0;z-index:90;display:none;align-items:center;gap:12px;padding:10px 22px;background:rgba(37,99,168,.96);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);}
+  .slide-bar .slide-title{font-size:16px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .slide-bar .slide-count{font-size:15px;font-variant-numeric:tabular-nums;opacity:.9;}
+  .slide-bar button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:7px 14px;font-size:15px;cursor:pointer;font-family:inherit;}
+  .slide-bar button:hover{background:rgba(255,255,255,.25);}
+  .slide-foot{position:fixed;bottom:0;left:0;right:0;z-index:90;display:none;justify-content:center;gap:14px;padding:12px 22px;background:rgba(255,255,255,.92);border-top:1px solid var(--line);}
+  .slide-foot button{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:16px;cursor:pointer;font-family:inherit;}
+  .slide-foot button.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  body.slide-mode{overflow:hidden;background:#eef4f9;}
+  body.slide-mode header.hero,body.slide-mode nav.toc,body.slide-mode footer{display:none!important;}
+  body.slide-mode main.wrap{max-width:none;padding:0;}
+  body.slide-mode section{display:none;}
+  body.slide-mode section.slide-active{display:block;position:fixed;inset:0;overflow-y:auto;padding:74px 6vw 96px;}
+  body.slide-mode section.slide-active>*{max-width:1000px;margin-inline:auto;}
+  body.slide-mode .reveal{transform:none!important;}
+  body.slide-mode .s-step{opacity:0;transform:translateY(16px);}
+  body.slide-mode .s-step.s-on{opacity:1;transform:none;transition:opacity .35s ease,transform .35s ease;}
+  body.slide-mode .slide-bar,body.slide-mode .slide-foot{display:flex;}
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .card{padding:16px;}
+    header.hero{padding:34px 0 28px;}
+    table.data{font-size:14px;}
+    .cell{font-size:12px;}
+    body.slide-mode section.slide-active{padding:64px 4vw 90px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">硕士生课程 · 人工智能数学方法（第三季） · 智能体决策专题 · 第三讲</div>
+    <h1>强化学习与 Q-learning</h1>
+    <p>本讲先从智能体–环境闭环讲清强化学习是什么、它与第二讲 MDP 框架的关系；再进入无模型设定、蒙特卡洛与时序差分思想、动作价值估计、离策略机制与探索–利用权衡，掌握代表性无模型算法 Q-learning 的更新机制与收敛条件。</p>
+    <a class="back-home" href="人工智能数学方法.html">← 返回课程首页</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#sec-review">MDP 回顾</a>
+    <a href="#sec-intro">课程导入</a>
+    <a href="#sec-rl">强化学习详解</a>
+    <a href="#sec-rl-mdp">RL 与 MDP</a>
+    <a href="#sec-qintro">Q-learning 详解</a>
+    <a href="#sec-symbols">符号说明</a>
+    <a href="#sec-math">数学原理</a>
+    <a href="#sec-cases">经典案例</a>
+    <a href="#sec-algo">核心算法</a>
+    <a href="#sec-demo1">演示·一步更新</a>
+    <a href="#sec-demo2">演示·在线学习</a>
+    <a href="#sec-demo3">例子·选窗口</a>
+    <a href="#sec-demo4">应用·广告位</a>
+    <a href="#sec-demo5">演示·交互闭环</a>
+    <a href="#sec-ai">AI 应用</a>
+    <a href="#sec-exercise">课堂练习</a>
+    <button class="mode-toggle" id="modeToggle" title="切换为逐页点击的幻灯片演示">幻灯片模式</button>
+  </div>
+</nav>
+
+<div class="slide-bar" id="slideBar">
+  <span class="slide-title" id="slideTitle">幻灯片演示</span>
+  <span class="slide-count" id="slideCount"></span>
+  <button id="slideExit">退出幻灯片 ✕</button>
+</div>
+<div class="slide-foot" id="slideFoot">
+  <button id="slidePrev" class="ghost">← 上一步</button>
+  <button id="slideNext">下一步 →</button>
+</div>
+
+<main class="wrap">
+
+<!-- 0. 上一讲 MDP 回顾 -->
+<section id="sec-review">
+  <h2 class="reveal">上一讲回顾：MDP（马尔可夫决策过程）核心速览</h2>
+
+  <div class="card reveal">
+    <h3>回顾 1：MDP 的五个组成要素 $\langle\mathcal S,\mathcal A,P,R,\gamma\rangle$</h3>
+    <p>MDP 是描述“一步一步做决策”问题的数学框架：智能体处在某个状态，选一个动作，环境按规律转到下一状态并给出奖励。它由五个要素刻画：</p>
+    <div class="grid">
+      <div class="arm"><div class="row"><span class="lbl">$\mathcal S$</span><span>状态集：所有可能的局面，如迷宫格子、游戏局面</span></div></div>
+      <div class="arm"><div class="row"><span class="lbl">$\mathcal A$</span><span>动作集：在每个状态下可以选择的行为</span></div></div>
+      <div class="arm"><div class="row"><span class="lbl">$P$</span><span>转移概率 $P(s'\mid s,a)$：做动作后落到各下一状态的规律</span></div></div>
+      <div class="arm"><div class="row"><span class="lbl">$R$</span><span>奖励 $R(s,a)$（或 $R(s')$）：这一步拿到的即时反馈</span></div></div>
+      <div class="arm"><div class="row"><span class="lbl">$\gamma$</span><span>折扣因子 $\gamma\in[0,1]$：越往后的奖励权重越低</span></div></div>
+    </div>
+    <svg viewBox="0 0 960 210" class="chain" role="img" aria-label="MDP 一步决策：状态经策略选动作，环境按转移概率与奖励进入下一状态">
+      <defs>
+        <marker id="arrRev" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2563a8"/>
+        </marker>
+      </defs>
+      <rect x="40" y="56" width="220" height="86" rx="18" fill="#e6f0f9" stroke="#2563a8" stroke-width="2.5"/>
+      <text x="150" y="92" text-anchor="middle" font-size="19" font-weight="800" fill="#1d4f86">状态 S_t</text>
+      <text x="150" y="120" text-anchor="middle" font-size="14" fill="#51647a">当前局面</text>
+
+      <rect x="370" y="56" width="220" height="86" rx="18" fill="#f6f8f7" stroke="#9db4c6" stroke-width="2.5"/>
+      <text x="480" y="92" text-anchor="middle" font-size="19" font-weight="800" fill="#1e2f3d">动作 A_t</text>
+      <text x="480" y="120" text-anchor="middle" font-size="14" fill="#51647a">由策略 π(a|s) 选择</text>
+
+      <rect x="700" y="56" width="220" height="86" rx="18" fill="#e4f3f2" stroke="#2c8a8a" stroke-width="2.5"/>
+      <text x="810" y="92" text-anchor="middle" font-size="19" font-weight="800" fill="#1f6f6e">环境（模型 P, R）</text>
+      <text x="810" y="120" text-anchor="middle" font-size="14" fill="#51647a">转移状态并给出奖励</text>
+
+      <line x1="260" y1="99" x2="370" y2="99" stroke="#2563a8" stroke-width="2.5" marker-end="url(#arrRev)"/>
+      <text x="315" y="86" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4f86">选动作</text>
+      <line x1="590" y1="99" x2="700" y2="99" stroke="#2563a8" stroke-width="2.5" marker-end="url(#arrRev)"/>
+      <text x="645" y="86" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4f86">执行</text>
+
+      <text x="480" y="182" text-anchor="middle" font-size="14.5" fill="#51647a">环境按 P(s'|s, a) 进入下一状态 S_{t+1}，并返回奖励 R_{t+1}；一轮又一轮循环，直到终止状态</text>
+    </svg>
+  </div>
+
+  <div class="card reveal">
+    <h3>回顾 2：要评价和优化的对象——策略、价值与回报</h3>
+    <table class="data">
+      <tr><th>概念</th><th>符号</th><th>含义</th></tr>
+      <tr><td>策略</td><td>$\pi(a\mid s)$</td><td>在状态 $s$ 下选动作 $a$ 的规则（概率分布），是决策的“行为准则”</td></tr>
+      <tr><td>状态价值</td><td>$V^\pi(s)$</td><td>从状态 $s$ 出发、按策略 $\pi$ 一直走下去，能拿到的期望折扣回报</td></tr>
+      <tr><td>动作价值</td><td>$Q^\pi(s,a)$</td><td>在状态 $s$ 先做动作 $a$，之后再按 $\pi$ 走，能拿到的期望折扣回报</td></tr>
+      <tr><td>回报</td><td>$G_t$</td><td>从第 $t$ 步起一串奖励按折扣累加：$G_t=R_{t+1}+\gamma R_{t+2}+\gamma^2R_{t+3}+\cdots$</td></tr>
+    </table>
+    <div class="formula">
+      策略评估的贝尔曼方程：
+      $$V^\pi(s)=\sum_a\pi(a\mid s)\sum_{s'}P(s'\mid s,a)\big[R(s,a)+\gamma V^\pi(s')\big]$$
+      动作价值与状态价值的关系：
+      $$Q^\pi(s,a)=\sum_{s'}P(s'\mid s,a)\big[R(s,a)+\gamma V^\pi(s')\big],\quad V^\pi(s)=\sum_a\pi(a\mid s)Q^\pi(s,a)$$
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <h3>回顾 3：模型已知时怎么求解——策略迭代与价值迭代</h3>
+    <p>第二讲的动态规划有一个关键前提：<span class="hl">转移概率 $P$ 与奖励 $R$ 已知</span>，因此可以直接对所有下一状态 $s'$ 求期望（求和），不必真正去走一遍。两条经典路线：</p>
+    <div class="grid">
+      <div class="arm">
+        <h3 style="margin-top:0">策略迭代</h3>
+        <p>交替进行两步：<strong>策略评估</strong>——按当前 $\pi$ 算出 $V^\pi$（或 $Q^\pi$）；<strong>策略改进</strong>——在每个状态贪心地选价值最高的动作，得到更优策略；反复直到策略不再变化。</p>
+      </div>
+      <div class="arm">
+        <h3 style="margin-top:0">价值迭代</h3>
+        <p>直接把贝尔曼最优方程当作迭代式：$V^*(s)=\max_a\sum_{s'}P(s'\mid s,a)[R(s,a)+\gamma V^*(s')]$，反复更新价值直到收敛，再由最优价值导出贪心策略 $\pi^*$。</p>
+      </div>
+    </div>
+    <div class="note">核心目标都是求出<span class="hl">最优策略 $\pi^*$</span>：让长期折扣回报 $G_t$ 尽量大；区别只在于“先评估策略再改进”还是“直接迭代最优价值”。</div>
+  </div>
+
+  <div class="note reveal" style="background:var(--primary-soft);border-left-color:var(--primary);">
+    <strong>过渡到本讲：</strong>上面的算法都默认“打开了地图”——知道 $P(s'\mid s,a)$ 和 $R(s,a)$。但现实中很多决策环境（玩游戏、推荐商品、自适应教学）我们<u>看不到转移规律</u>，拿不到完整的 $P$ 和 $R$。本讲就把前提换成<span class="hl">模型未知</span>：智能体只能在一次次交互样本 $(S_t,A_t,R_{t+1},S_{t+1})$ 中估计价值、改进策略，这就是<span class="term">无模型强化学习</span>；其代表性算法——<span class="hl">Q-learning</span>，将是后面几节的主角。
+  </div>
+</section>
+
+<!-- 1. 导入 -->
+<section id="sec-intro">
+  <h2 class="reveal">一、课程导入：试错中学会决策</h2>
+  <div class="card reveal">
+    <h3>例子 1：训练小狗做动作</h3>
+    <p>我们并不提前告诉小狗“坐下”动作的内部机理，而是在它做对时给奖励、做错时不给。小狗通过一次次<span class="hl">试错（trial and error）</span>，逐渐学会哪些动作更可能带来奖励。强化学习与此类似：智能体没有环境模型，只能从交互样本中改进决策。</p>
+  </div>
+  <div class="card reveal">
+    <h3>例子 2：迷宫里摸索出口</h3>
+    <p>机器人不知道迷宫的完整地图，只能走到一格、观察奖励、再选下一个动作。经过多轮尝试，它逐步记住“哪些状态–动作组合更有价值”，最终找到通往出口的路线。这正是无模型强化学习的直观图景。</p>
+    <div class="note">与第二讲的区别：动态规划要求已知 $P(s'\mid s,a)$ 与 $R(s,a)$；<span class="hl">无模型方法</span>不显式重建模型，直接用样本轨迹 $(S_t,A_t,R_{t+1},S_{t+1})$ 估计价值。</div>
+  </div>
+</section>
+
+<!-- 2. 强化学习详解 -->
+<section id="sec-rl">
+  <h2 class="reveal">二、强化学习详解：智能体在“试错交互”中学会决策</h2>
+
+  <div class="card reveal">
+    <h3>2.1 一句话理解强化学习</h3>
+    <p><span class="term">强化学习（Reinforcement Learning, RL）</span>研究的是这样一类问题：有一个<span class="hl">智能体（agent）</span>在某个<span class="hl">环境（environment）</span>里一步步做选择，环境会给出<span class="hl">奖励（reward）</span>作为反馈；智能体的目标不是一次性答对某道题，而是让<span class="hl">长期累计的折扣奖励（回报）</span>尽量大。</p>
+    <p>拿训练小狗来类比：我们不会把“坐下”这一动作的标准答案念给它背，而是在它做对时给一块零食、做错时不给。小狗并不知道零食为什么出现，只能一次次试探，慢慢把“动作 → 反馈”的联系建立起来。强化学习就是把这种“<span class="hl">试错 → 得到反馈 → 调整行为</span>”的过程数学化、算法化。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.2 智能体与环境的闭环</h3>
+    <p>强化学习的基本图景是一个不断循环的闭环：每一步，智能体先观察当前状态，选一个动作；环境接受动作后，转移到下一状态，并返回一个即时奖励；智能体再根据这个反馈调整以后的选择。</p>
+    <svg viewBox="0 0 960 250" class="chain" role="img" aria-label="智能体与环境交互闭环：智能体输出动作，环境返回状态与奖励">
+      <defs>
+        <marker id="arrLoop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2563a8"/>
+        </marker>
+      </defs>
+      <rect x="60" y="80" width="250" height="110" rx="18" fill="#e6f0f9" stroke="#2563a8" stroke-width="2.5"/>
+      <text x="185" y="120" text-anchor="middle" font-size="20" font-weight="800" fill="#1d4f86">智能体 Agent</text>
+      <text x="185" y="150" text-anchor="middle" font-size="14" fill="#51647a">观察状态，选择动作</text>
+      <text x="185" y="174" text-anchor="middle" font-size="14" fill="#51647a">维护策略 π 与价值估计</text>
+      <rect x="650" y="80" width="250" height="110" rx="18" fill="#e4f3f2" stroke="#2c8a8a" stroke-width="2.5"/>
+      <text x="775" y="120" text-anchor="middle" font-size="20" font-weight="800" fill="#1f6f6e">环境 Environment</text>
+      <text x="775" y="150" text-anchor="middle" font-size="14" fill="#51647a">按规律转移到下一状态</text>
+      <text x="775" y="174" text-anchor="middle" font-size="14" fill="#51647a">给出即时奖励 R_{t+1}</text>
+      <line x1="310" y1="110" x2="650" y2="110" stroke="#2563a8" stroke-width="3" marker-end="url(#arrLoop)"/>
+      <text x="480" y="98" text-anchor="middle" font-size="15" font-weight="700" fill="#1d4f86">动作 A_t</text>
+      <line x1="650" y1="160" x2="310" y2="160" stroke="#2c8a8a" stroke-width="3" marker-end="url(#arrLoop)"/>
+      <text x="480" y="190" text-anchor="middle" font-size="15" font-weight="700" fill="#1f6f6e">状态 S_{t+1}、奖励 R_{t+1}</text>
+      <text x="480" y="228" text-anchor="middle" font-size="13.5" fill="#51647a">一轮又一轮循环，直到任务结束（终止状态）；智能体在循环中不断改进策略</text>
+    </svg>
+    <p>这个闭环就是本讲所有算法的共同舞台：后面的<span class="term">演示 5</span> 可以一步步手动点开这个闭环，看清每一步的 $S_t \to A_t \to R_{t+1} \to S_{t+1}$。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.3 强化学习的六个基本要素</h3>
+    <table class="data">
+      <tr><th>要素</th><th>含义（通俗说法）</th><th>符号</th></tr>
+      <tr><td>状态 State</td><td>环境当前的局面 / 处境的描述</td><td>$S_t$</td></tr>
+      <tr><td>动作 Action</td><td>智能体在当前状态可以做的选择</td><td>$A_t$</td></tr>
+      <tr><td>奖励 Reward</td><td>动作做完后环境给的即时反馈，正＝有利，负＝不利</td><td>$R_{t+1}$</td></tr>
+      <tr><td>策略 Policy</td><td>“什么状态下选什么动作”的规则，可以是概率分布</td><td>$\pi(a\mid s)$</td></tr>
+      <tr><td>价值函数 Value</td><td>从当前状态（或当前动作）出发，长期回报的期望</td><td>$V(s)$、$Q(s,a)$</td></tr>
+      <tr><td>回报 Return</td><td>一条轨迹上未来奖励按折扣加起来的总和</td><td>$G_t$</td></tr>
+    </table>
+    <div class="formula">$$G_t=R_{t+1}+\gamma R_{t+2}+\gamma^{2}R_{t+3}+\cdots=\sum_{k=0}^{\infty}\gamma^{k}R_{t+1+k}$$</div>
+    <p>折扣因子 $\gamma\in[0,1)$：$\gamma$ 越小越看重眼前奖励；$\gamma$ 接近 1 时智能体更愿意为了长远收益忍受眼前的小损失。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>2.4 强化学习与监督学习有什么不同</h3>
+    <table class="data">
+      <tr><th>对比项</th><th>监督学习（分类 / 回归）</th><th>强化学习</th></tr>
+      <tr><td>反馈形式</td><td>每个样本都有标准答案标签，即时告诉“对不对”</td><td>只有奖励信号，常常要走很多步才知道当初的选择好不好（<span class="hl">延迟奖励</span>）</td></tr>
+      <tr><td>数据关系</td><td>样本相互独立、预先给定</td><td>样本是智能体自己行动<span class="hl">产生</span>的，前后构成一条轨迹</td></tr>
+      <tr><td>学习目标</td><td>拟合给定标签</td><td>最大化长期累计回报，需要在<span class="hl">探索</span>与<span class="hl">利用</span>之间权衡</td></tr>
+      <tr><td>典型场景</td><td>图像分类、语音识别、表格预测</td><td>游戏 AI、机器人控制、推荐 / 出价、调度决策</td></tr>
+    </table>
+    <div class="note">提醒：强化学习里没有“唯一正确动作”的标签，奖励只是一个标量分数；智能体必须自己从一串奖励里反推哪些动作更值得做，这就是<span class="hl">信用分配（credit assignment）</span>问题。</div>
+  </div>
+</section>
+
+<!-- 3. 强化学习与 MDP 的关系 -->
+<section id="sec-rl-mdp">
+  <h2 class="reveal">三、强化学习与马尔可夫决策过程（MDP）的关系</h2>
+
+  <div class="card reveal">
+    <h3>3.1 一句话定位：MDP 是“数学框架”，强化学习是“求解范式”</h3>
+    <p>第二讲的 <span class="term">马尔可夫决策过程（MDP）</span>给出了一个决策问题的完整数学描述：状态集、动作集、转移概率、奖励函数、折扣因子。<span class="term">强化学习</span>则是在这样的环境中，通过与环境交互来找到最优策略的一套方法。二者不是并列关系，而是<span class="hl">“框架”与“解法”</span>的关系：</p>
+    <ul>
+      <li><strong>MDP 回答“这个问题长什么样”</strong>：有哪些状态、可以做什么动作、做完之后会到哪、能拿到多少奖励；</li>
+      <li><strong>强化学习回答“在这个环境里怎么选才最划算”</strong>：评估策略、改进策略，最终得到 $\pi^{*}$；</li>
+      <li>本讲及第二讲的讨论都建立在“状态可被直接观测”的前提下；若只能拿到带噪观测，就要扩展到第四讲的 POMDP。</li>
+    </ul>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.2 三层关系图：从 MDP 框架到 Q-learning 算法</h3>
+    <svg viewBox="0 0 960 360" class="chain" role="img" aria-label="MDP 数学框架、强化学习求解范式与 Q-learning 算法的三层关系">
+      <defs>
+        <marker id="arrRel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#2563a8"/>
+        </marker>
+      </defs>
+      <rect x="330" y="24" width="300" height="78" rx="18" fill="#e6f0f9" stroke="#2563a8" stroke-width="2.5"/>
+      <text x="480" y="56" text-anchor="middle" font-size="20" font-weight="800" fill="#1d4f86">MDP 数学框架</text>
+      <text x="480" y="84" text-anchor="middle" font-size="14" fill="#51647a">⟨S, A, P, R, γ⟩：描述决策环境</text>
+
+      <rect x="70" y="150" width="360" height="84" rx="16" fill="#f6f8f7" stroke="#9db4c6" stroke-width="2"/>
+      <text x="250" y="182" text-anchor="middle" font-size="17" font-weight="800" fill="#1e2f3d">已知模型</text>
+      <text x="250" y="210" text-anchor="middle" font-size="13.5" fill="#51647a">P、R 已知 → 动态规划（策略 / 值迭代）</text>
+
+      <rect x="530" y="150" width="360" height="84" rx="16" fill="#e4f3f2" stroke="#2c8a8a" stroke-width="2"/>
+      <text x="710" y="182" text-anchor="middle" font-size="17" font-weight="800" fill="#1f6f6e">无模型</text>
+      <text x="710" y="210" text-anchor="middle" font-size="13.5" fill="#51647a">P、R 未知 → 蒙特卡洛 / 时序差分采样学习</text>
+
+      <rect x="530" y="276" width="360" height="66" rx="16" fill="#fff2bf" stroke="#c98a2e" stroke-width="2"/>
+      <text x="710" y="302" text-anchor="middle" font-size="17" font-weight="800" fill="#8a5a00">Q-learning</text>
+      <text x="710" y="326" text-anchor="middle" font-size="13.5" fill="#8a5a00">无模型 · 离策略 · TD 控制</text>
+
+      <line x1="470" y1="102" x2="260" y2="150" stroke="#2563a8" stroke-width="2.5" marker-end="url(#arrRel)"/>
+      <line x1="550" y1="102" x2="700" y2="150" stroke="#2563a8" stroke-width="2.5" marker-end="url(#arrRel)"/>
+      <line x1="710" y1="234" x2="710" y2="276" stroke="#2c8a8a" stroke-width="2.5" marker-end="url(#arrRel)"/>
+    </svg>
+    <p>读这张图：MDP 是最上层的问题框架；强化学习在框架下分两条路线——模型已知用动态规划，模型未知用采样方法；Q-learning 是右侧无模型路线中最有代表性的算法之一。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.3 MDP 要素在强化学习中的对应角色</h3>
+    <table class="data">
+      <tr><th>MDP 要素（第二讲）</th><th>在强化学习中的角色</th><th>说明</th></tr>
+      <tr><td>状态集 $\mathcal S$</td><td>智能体观察到的局面</td><td>每一步决策的依据</td></tr>
+      <tr><td>动作集 $\mathcal A$</td><td>智能体可选择的行为</td><td>策略 $\pi(a\mid s)$ 在其上定义</td></tr>
+      <tr><td>转移概率 $P(s'\mid s,a)$</td><td>环境的“规律”</td><td>已知→动态规划可直接期望求和；未知→只能靠采样估计</td></tr>
+      <tr><td>奖励 $R(s,a)$</td><td>反馈信号</td><td>引导价值估计与策略改进的方向</td></tr>
+      <tr><td>折扣 $\gamma$</td><td>远近奖励的权重</td><td>决定重视眼前还是长远</td></tr>
+      <tr><td>策略 $\pi$ / 价值函数 $V,Q$</td><td>强化学习要学习的对象</td><td>策略是行为规则，价值是对状态 / 动作长期好坏的估计</td></tr>
+    </table>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.4 已知模型与无模型：同属 MDP，两条求解路线</h3>
+    <table class="data">
+      <tr><th>路线</th><th>环境模型 $P,R$ 是否已知</th><th>典型方法</th><th>做法</th></tr>
+      <tr><td>动态规划（第二讲）</td><td>已知</td><td>策略迭代、值迭代</td><td>直接对转移概率做期望求和，更新价值</td></tr>
+      <tr><td>蒙特卡洛 MC</td><td>未知</td><td>MC 控制</td><td>跑完整回合，用真实回报 $G_t$ 平均估计价值</td></tr>
+      <tr><td>时序差分 TD</td><td>未知</td><td>SARSA、Q-learning</td><td>边交互边用下一状态的估计“自举”更新，不必等回合结束</td></tr>
+    </table>
+    <div class="note">本讲主角 <span class="hl">Q-learning</span> 属于第三条路线：环境模型未知、用 TD 样本更新、并且是<span class="hl">离策略</span>的控制算法。</div>
+  </div>
+</section>
+
+<!-- 4. Q-learning 详解 -->
+<section id="sec-qintro">
+  <h2 class="reveal">四、Q-learning 详解：为什么学动作价值、怎么一步步更新</h2>
+
+  <div class="card reveal">
+    <h3>4.1 从状态价值 $V(s)$ 到动作价值 $Q(s,a)$</h3>
+    <p>第二讲里的状态价值 $V(s)$ 只回答“站在这个状态上值多少”，但做决策时真正要比较的是<span class="hl">同一个状态下不同动作谁更好</span>。于是 Q-learning 直接学习<span class="term">动作价值函数</span>：</p>
+    <div class="formula">$$Q^{*}(s,a)=\mathbb{E}\left[G_t\mid S_t=s,\ A_t=a\right]$$</div>
+    <p>$Q(s,a)$ 表示“在状态 $s$ 选择动作 $a$，之后按最优策略走下去，能拿到的期望回报”。学完 Q 表后，每个状态直接取 $\arg\max_a Q(s,a)$ 就得到最优策略。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>4.2 贝尔曼最优方程的 Q 形式</h3>
+    <p>与第二讲的贝尔曼最优方程一脉相承：最优动作价值 ＝ 即时奖励 ＋ 后继状态上最优动作价值的折扣：</p>
+    <div class="formula">$$Q^{*}(s,a)=\mathbb{E}\big[R_{t+1}+\gamma\max_{a'}Q^{*}(S_{t+1},a')\mid S_t=s,A_t=a\big]$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>4.3 从“方程”到“样本更新”：三步走</h3>
+    <ol>
+      <li><strong>构造更新目标：</strong>拿到一个真实样本 $(S_t,A_t,R_{t+1},S_{t+1})$，用“即时奖励 ＋ γ 乘上下一状态的最大 Q 值”作为本轮想逼近的目标：
+        <div class="formula">$$\text{目标}=R_{t+1}+\gamma\max_{a'}Q(S_{t+1},a')$$</div>
+      </li>
+      <li><strong>算 TD 误差：</strong>目标与当前估计之差，说明当前 Q 偏高还是偏低：
+        <div class="formula">$$\delta_t=\text{目标}-Q(S_t,A_t)$$</div>
+      </li>
+      <li><strong>按学习率小幅靠拢：</strong>
+        <div class="formula">$$Q(S_t,A_t)\leftarrow Q(S_t,A_t)+\alpha\,\delta_t$$</div>
+      </li>
+    </ol>
+    <p>把三步合起来就是标准 Q-learning 更新式（详见第六节 6.2 与演示 1 的一步更新计算器）。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>4.4 Q-learning 在强化学习家族中的位置</h3>
+    <ul>
+      <li><strong>无模型：</strong>不需要预先知道 $P(s'\mid s,a)$ 和 $R(s,a)$，直接用交互样本更新；</li>
+      <li><strong>时序差分（TD）：</strong>不等一整局结束，用下一状态的当前估计自举更新，方差比 MC 低；</li>
+      <li><strong>控制：</strong>学的是动作价值，最终输出一个可执行的策略，而不只是评估给定策略；</li>
+      <li><strong>离策略（off-policy）：</strong>采样用带探索的行为策略，更新目标却对下一动作取 $\max$、假定未来按贪心策略行动（详见 6.3）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2. 符号 -->
+<section id="sec-symbols">
+  <h2 class="reveal">五、符号说明（先读这张表）</h2>
+  <div class="card reveal">
+    <table class="data">
+      <tr><th>符号</th><th>中文含义</th><th>英文 / 说明</th></tr>
+      <tr><td>$Q(s,a)$</td><td>状态–动作对的动作价值</td><td>action value</td></tr>
+      <tr><td>$\alpha$</td><td>学习率（更新步长），$0<\alpha\le1$</td><td>learning rate</td></tr>
+      <tr><td>$\gamma$</td><td>折扣因子</td><td>discount factor</td></tr>
+      <tr><td>$R_{t+1}$</td><td>执行动作后获得的即时奖励</td><td>reward</td></tr>
+      <tr><td>$\delta_t$</td><td>时序差分误差（TD 误差）</td><td>TD error</td></tr>
+      <tr><td>$\varepsilon$</td><td>ε-贪心中的探索概率</td><td>exploration rate</td></tr>
+      <tr><td>$\pi_b$</td><td>行为策略（用于采样）</td><td>behavior policy</td></tr>
+      <tr><td>$\pi_g$</td><td>目标策略（贪心，被学习）</td><td>target policy</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 3. 数学原理 -->
+<section id="sec-math">
+  <h2 class="reveal">六、数学原理</h2>
+
+  <div class="card reveal">
+    <h3>6.1 蒙特卡洛与时序差分</h3>
+    <p><span class="term">蒙特卡洛（MC）</span>用一整局完整回报 $G_t$ 作为估计目标，无偏但方差高；<span class="term">时序差分（TD）</span>用下一时刻的当前估计<span class="hl">自举（bootstrapping）</span>更新，方差较低但引入偏差。TD(0) 更新为：</p>
+    <div class="formula">$$V(S_t)\leftarrow V(S_t)+\alpha\big[R_{t+1}+\gamma V(S_{t+1})-V(S_t)\big]$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>6.2 动作价值与 Q-learning 更新</h3>
+    <p>控制问题需要比较动作优劣，因此直接学习动作价值 $Q(s,a)$。Q-learning 以贝尔曼最优方程的样本形式为更新目标：</p>
+    <div class="formula">$$Q(S_t,A_t)\leftarrow Q(S_t,A_t)+\alpha\big[R_{t+1}+\gamma\max_{a'}Q(S_{t+1},a')-Q(S_t,A_t)\big]$$</div>
+    <div class="formula">$$\text{TD 误差：}\quad \delta_t=R_{t+1}+\gamma\max_{a'}Q(S_{t+1},a')-Q(S_t,A_t)$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>6.3 离策略：行为策略与目标策略分离</h3>
+    <p>更新目标中对下一动作取 $\max$，对应贪心的<span class="hl">目标策略</span>；而实际采样所用的是带探索的<span class="hl">行为策略</span>。二者分离，正是 Q-learning 被称为<span class="hl">离策略（off-policy）</span>的原因：它可以在探索甚至他人遗留的数据上学习最优策略。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>6.4 探索–利用与 ε-贪心</h3>
+    <p>为避免过早锁定次优动作，行为策略常用 <span class="hl">ε-贪心</span>：以概率 $\varepsilon$ 随机探索，以概率 $1-\varepsilon$ 选择当前最优动作：</p>
+    <div class="formula">$$\pi(a\mid s)=\begin{cases}1-\varepsilon+\varepsilon/|\mathcal{A}|,&a=\arg\max_a Q(s,a)\\\varepsilon/|\mathcal{A}|,&\text{其他}\end{cases}$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>6.5 收敛条件</h3>
+    <p>在以下条件下，Q-learning 依概率收敛到最优动作价值 $Q^{*}$（Watkins &amp; Dayan, 1992）：</p>
+    <ul>
+      <li>奖励有界；</li>
+      <li>每个状态–动作对 $(s,a)$ 被<span class="hl">无限次访问</span>；</li>
+      <li>学习率满足 <span class="hl">Robbins–Monro 条件</span>：</li>
+    </ul>
+    <div class="formula">$$\sum_{t=1}^{\infty}\alpha_t=\infty,\qquad \sum_{t=1}^{\infty}\alpha_t^{2}<\infty$$</div>
+    <p>其理论依据仍是贝尔曼最优算子的 $\gamma$-压缩性，结合随机逼近收敛定理。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>6.6 与相关方法对照</h3>
+    <table class="data">
+      <tr><th>方法</th><th>模型</th><th>策略类型</th><th>更新目标</th></tr>
+      <tr><td>动态规划（第二讲）</td><td>已知模型</td><td>—</td><td>完整期望求和</td></tr>
+      <tr><td>MC 控制</td><td>无模型</td><td>在 / 离策略</td><td>完整回合回报 $G_t$</td></tr>
+      <tr><td>SARSA</td><td>无模型</td><td>在策略（on-policy）</td><td>$Q(s',a')$，按实际下一动作</td></tr>
+      <tr><td>Q-learning</td><td>无模型</td><td>离策略（off-policy）</td><td>$\max_{a'}Q(s',a')$，贪心目标</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 4. 经典案例 -->
+<section id="sec-cases">
+  <h2 class="reveal">七、四个经典建模案例</h2>
+  <div class="grid">
+    <div class="card reveal"><h3>案例 1：迷宫寻路</h3><p>智能体在未知迷宫中试错，学习各格子–方向的价值，逐步形成通往出口的贪心策略。</p></div>
+    <div class="card reveal"><h3>案例 2：食堂选窗口（Bandit）</h3><p>三个窗口哪个最好吃事先未知，在多次就餐中估计各窗口的满意概率，平衡“多试新窗口”与“只去目前最好的窗口”。</p></div>
+    <div class="card reveal"><h3>案例 3：游戏智能体</h3><p>以游戏画面 / 局面为状态、操作为动作、得分为奖励，Q 表或其深度逼近版本评价动作优劣。</p></div>
+    <div class="card reveal"><h3>案例 4：在线广告与推荐</h3><p>把用户状态作为环境、出价 / 推荐作为动作，在线反馈作为奖励，在持续交互中调整决策。</p></div>
+    <div class="card reveal"><h3>案例 5：自适应教学选题</h3><p>以学生当前掌握程度为状态，选择推送偏易 / 适中 / 偏难题目为动作，答题正确率与进步幅度为奖励。系统在无法事先精确知道学生能力模型的情况下，通过一道道题的反馈估计各难度动作的价值，逐步为不同学生匹配最合适的题目难度，是无模型强化学习在教育场景的典型简化建模。</p></div>
+  </div>
+</section>
+
+<!-- 5. 核心算法 -->
+<section id="sec-algo">
+  <h2 class="reveal">八、具体算法：Q-learning 主循环</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>算法 1：ε-贪心动作选择</h3>
+      <ol>
+        <li>以概率 $\varepsilon$ 均匀随机选动作；</li>
+        <li>以概率 $1-\varepsilon$ 选 $\arg\max_a Q(s,a)$；</li>
+        <li>随训练推进可逐渐减小 $\varepsilon$，由探索转向利用。</li>
+      </ol>
+    </div>
+    <div class="card reveal">
+      <h3>算法 2：单步 Q 更新</h3>
+      <div class="formula">$$Q(s,a)\leftarrow Q(s,a)+\alpha\big[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\big]$$</div>
+      <p>若 $s'$ 为终止状态，目标项取 $r$，不再加后续价值。</p>
+    </div>
+    <div class="card reveal">
+      <h3>算法 3：回合主循环</h3>
+      <ol>
+        <li>初始化 $Q(s,a)=0$；</li>
+        <li>每个回合重置到初始状态；</li>
+        <li>ε-贪心选动作、执行转移、记录奖励、更新 $Q$；</li>
+        <li>到达终止或步数上限后开始下一回合。</li>
+      </ol>
+    </div>
+    <div class="card reveal">
+      <h3>算法 4：收敛与策略提取</h3>
+      <p>Q 表收敛后，最优策略由贪心动作给出：</p>
+      <div class="formula">$$\pi^{*}(s)=\arg\max_a Q^{*}(s,a)$$</div>
+      <p>可用回合回报趋于稳定作为经验停机判据。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 演示 1：一步更新计算器 -->
+<section id="sec-demo1">
+  <h2 class="reveal">九、交互演示 1：一步 Q 更新计算器</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">TD 更新</span><h3>代入数值，观察 TD 误差与新 Q 值</h3></div>
+    <p>填写当前 $Q(s,a)$、即时奖励 $r$、下一状态最大动作价值 $\max_{a'}Q(s',a')$、$\gamma$ 与学习率 $\alpha$，计算 TD 误差 $\delta$ 与更新后的 $Q(s,a)$。</p>
+    <div class="controls">
+      <label class="ctl">$Q(s,a)$ <input class="inp" id="qIn" type="number" step="0.1" value="1.2"></label>
+      <label class="ctl">$r$ <input class="inp" id="rIn" type="number" step="0.1" value="1"></label>
+      <label class="ctl">$\max Q(s')$ <input class="inp" id="mqIn" type="number" step="0.1" value="0.8"></label>
+      <label class="ctl">$\gamma$ <input class="inp" id="gIn" type="number" step="0.05" min="0" max="1" value="0.9"></label>
+      <label class="ctl">$\alpha$ <input class="inp" id="aIn" type="number" step="0.05" min="0" max="1" value="0.5"></label>
+      <button class="btn" id="qCalc">计算更新</button>
+    </div>
+    <div class="gen-output" id="qOut">点击“计算更新”查看结果。</div>
+    <div class="analysis" id="qAnalyze">计算后这里解读 TD 误差方向、学习率对更新幅度的影响，以及 γ 对目标价值的作用。</div>
+  </div>
+</section>
+
+<!-- 7. 演示 2：在线学习 -->
+<section id="sec-demo2">
+  <h2 class="reveal">十、交互演示 2：网格世界在线 Q 学习</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">无模型 · 离策略</span><h3>5×5 网格中的试错学习</h3></div>
+    <p>智能体从左上角出发，目标右下角绿色终点（$+1$），灰色为障碍，每步 $-0.04$，$\gamma=0.9$。格子箭头为当前贪心动作，数值为该动作 Q 值；蓝色描边为智能体当前位置。曲线为各回合累计回报，可调 $\alpha$ 与 $\varepsilon$。</p>
+    <div class="controls">
+      <button class="btn" id="qlStart">开始学习</button>
+      <button class="btn ghost" id="qlReset">重置</button>
+      <label class="ctl">α <input type="range" id="alphaIn" min="0.05" max="0.8" step="0.05" value="0.3"></label>
+      <label class="ctl">ε <input type="range" id="epsIn" min="0" max="0.6" step="0.05" value="0.2"></label>
+      <span class="stat">回合：<b id="qlEp">0</b></span>
+      <span class="stat">本回合回报：<b id="qlRet">0</b></span>
+    </div>
+    <div class="gridworld" id="gridworld"></div>
+    <canvas id="retCanvas" width="720" height="300" style="margin-top:16px;"></canvas>
+    <div class="note">初期探索多、回报波动大；随着 Q 表更新，贪心路径逐渐稳定、回合回报上升。调小 ε 观察探索减弱，调大 α 观察更新变快但可能震荡。</div>
+    <div class="analysis" id="qlAnalyze">学习后这里给出最近回合平均回报、Q 值规模与探索/利用参数的解读。</div>
+  </div>
+</section>
+
+<!-- 8. 演示 3：概念例子 · 食堂选窗口（探索-利用） -->
+<section id="sec-demo3">
+  <h2 class="reveal">十一、易理解的交互例子：食堂选窗口与探索–利用权衡</h2>
+
+  <div class="card reveal">
+    <h3>这个案例在讲什么？</h3>
+    <p>学校食堂有三个窗口 A、B、C，菜好不好吃要吃过才知道，而且每次的口味有波动。你每天中午选一个窗口打饭，吃完用“满意＝1、不满意＝0”给自己打分。要回答的问题是：<span class="hl">是只去目前感觉最好吃的窗口（利用），还是偶尔换换别的窗口试试（探索）？</span></p>
+    <ul>
+      <li><strong>利用（exploitation）：</strong>总选目前评价最高的窗口，省心；但万一它只是“偶然好吃”，就可能错过真正最好的窗口。</li>
+      <li><strong>探索（exploration）：</strong>多试几个窗口，攒够样本把各窗口的真实水平摸清；代价是会吃到几次不满意的饭。</li>
+      <li>这类“只有当前选择、没有前后状态变化”的决策问题，就是强化学习里最简单的一类——<span class="term">多臂老虎机（bandit）</span>：三个窗口对应三台“拉杆”，满意度对应收益。它不需要考虑状态转移，只需要估计每个动作的平均价值。</li>
+    </ul>
+    <p>每个窗口都有一个隐藏的“真实满意概率”，你看不到；每次选它后按这个概率给出满意 / 不满意。用样本均值更新估计：$\hat\mu_k\leftarrow\hat\mu_k+\frac{1}{n_k}(r-\hat\mu_k)$。切换下面三种策略，对比长期累计满意次数。</p>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">Bandit · 样本均值估计</span><h3>三个窗口，只知道吃过的反馈、不知道哪个最好吃</h3></div>
+    <div class="param-row">
+      <label>窗口 A 真实满意率 <input type="number" id="bdM0" value="0.3" step="0.05" min="0" max="1"></label>
+      <label>窗口 B 真实满意率 <input type="number" id="bdM1" value="0.7" step="0.05" min="0" max="1"></label>
+      <label>窗口 C 真实满意率 <input type="number" id="bdM2" value="0.5" step="0.05" min="0" max="1"></label>
+      <span class="note" style="margin:0;padding:8px 12px;">调整真实满意率后重置，观察策略能否找出最好吃的窗口。</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="bdArm0">选窗口 A</button>
+      <button class="btn" id="bdArm1">选窗口 B</button>
+      <button class="btn" id="bdArm2">选窗口 C</button>
+      <button class="btn secondary" id="bdAuto">按策略自动选 50 次</button>
+      <button class="btn ghost" id="bdReset">重置</button>
+    </div>
+    <div class="controls">
+      <label class="ctl">策略：</label>
+      <button class="btn sel" id="bdPEps">ε-贪心（偶尔探索）</button>
+      <button class="btn ghost" id="bdPGreedy">纯贪心（只吃当前最好）</button>
+      <button class="btn ghost" id="bdPRandom">纯随机（随便选）</button>
+    </div>
+    <div class="grid" id="bdArms"></div>
+    <div class="note" id="bdSummary">累计满意：0；已选：0 次。先各选几次建立初步估计，再切换策略对比长期表现。</div>
+    <div class="analysis" id="bdAnalyze">选择窗口后，这里比较各窗口估计满意率与真实满意率，判断是否选对了最好的窗口、样本是否充足。</div>
+  </div>
+</section>
+
+<!-- 9. 演示 4：应用案例 · 在线广告位选择 -->
+<section id="sec-demo4">
+  <h2 class="reveal">十二、可交互的应用案例：广告位在线择优（Bandit 推荐）</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">在线推荐 · 点击率估计</span><h3>两个广告位，在曝光中估计点击率并降低遗憾</h3></div>
+    <p>网页有两个广告位 A、B，真实点击率未知，每次曝光后用户以 0/1 反馈是否点击。系统用样本均值估计各广告 CTR，贪心选择当前点击率更高的广告；每次选择相对最优广告的收益差计入<span class="hl">累计遗憾（regret）</span>。这是在线广告 / 推荐系统中探索–利用问题的简化模型。可调整两个广告的真实点击率后重置对比。</p>
+    <div class="param-row">
+      <label>广告 A 真实 CTR <input type="number" id="adM0" value="0.4" step="0.05" min="0" max="1"></label>
+      <label>广告 B 真实 CTR <input type="number" id="adM1" value="0.6" step="0.05" min="0" max="1"></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="adA">曝光广告 A</button>
+      <button class="btn" id="adB">曝光广告 B</button>
+      <button class="btn secondary" id="adAuto">自动曝光 50 次</button>
+      <button class="btn ghost" id="adReset">重置</button>
+    </div>
+    <div class="kv">
+      <div class="box"><b>广告 A · 展示 / 点击</b><span id="adAImp">0 / 0</span></div>
+      <div class="box"><b>广告 A · 估计 CTR</b><span id="adACtr">—</span></div>
+      <div class="box"><b>广告 B · 展示 / 点击</b><span id="adBImp">0 / 0</span></div>
+      <div class="box"><b>广告 B · 估计 CTR</b><span id="adBCtr">—</span></div>
+      <div class="box"><b>累计奖励（点击数）</b><span id="adReward">0</span></div>
+      <div class="box"><b>累计遗憾</b><span id="adRegret">0.000</span></div>
+    </div>
+    <canvas id="adCanvas" width="720" height="280" style="margin-top:14px;"></canvas>
+    <div class="note">真实系统会用 ε-贪心、UCB 或 Thompson 采样在探索与利用间平衡；纯贪心在早期样本不足时容易把次优广告误判为最优，造成持续遗憾。蓝色折线为累计点击，橙色折线为累计遗憾。</div>
+    <div class="note" id="adAnalyze"></div>
+  </div>
+</section>
+
+<!-- 13. 演示 5：智能体-环境闭环 -->
+<section id="sec-demo5">
+  <h2 class="reveal">十三、交互演示 5：手动走一遍智能体–环境闭环</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">RL 闭环</span><h3>看一看 S → A → R → S′ 是怎么一步步循环的</h3></div>
+    <p>下面是一条 5 格走廊：智能体从第 0 格出发，目标是最右第 4 格（$+1$）；每走一步 $-0.02$，撞到边界留在原地。动作先按随机方式选择（先把闭环看清楚，价值学习交给演示 2 的网格世界）。每点一次“执行一步”，完成一次闭环：观察状态 → 选动作 → 环境转移并给奖励 → 累计回报。</p>
+    <div class="controls">
+      <button class="btn" id="loopStep">执行一步</button>
+      <button class="btn secondary" id="loopAuto">自动走 20 步</button>
+      <button class="btn ghost" id="loopReset">重置</button>
+      <span class="stat">步数：<b id="loopSteps">0</b></span>
+      <span class="stat">累计回报 G：<b id="loopReturn">0.000</b></span>
+    </div>
+    <div class="gridworld" id="loopGrid" style="grid-template-columns:repeat(5,1fr);max-width:520px;"></div>
+    <div class="kv" style="margin-top:14px;">
+      <div class="box"><b>当前状态 $S_t$</b><span id="loopState">0</span></div>
+      <div class="box"><b>本步动作 $A_t$</b><span id="loopAct">—</span></div>
+      <div class="box"><b>即时奖励 $R_{t+1}$</b><span id="loopR">—</span></div>
+      <div class="box"><b>下一状态 $S_{t+1}$</b><span id="loopNext">—</span></div>
+    </div>
+    <div class="gen-output" id="loopLog" style="margin-top:14px;">点击“执行一步”，观察闭环中的状态、动作、奖励依次出现。</div>
+    <div class="analysis" id="loopAnalyze">每一步的即时奖励很小（$-0.02$ 或终点 $+1$），长期回报 $G_t$ 是一串奖励按折扣累加；前面几步的损失可能是为了到达终点，这就是延迟奖励。</div>
+  </div>
+</section>
+
+<!-- 10. AI 应用 -->
+<section id="sec-ai">
+  <h2 class="reveal">十四、强化学习在人工智能中的应用</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>14.1 游戏智能体与深度 Q 网络</h3>
+      <p>Q-learning 及其深度扩展（如 DQN）通过与游戏环境交互学习动作价值，是 Atari 等视频游戏 AI 的基础思想；离策略特性使其可复用历史经验与经验回放。</p>
+    </div>
+    <div class="card reveal">
+      <h3>14.2 机器人交互学习</h3>
+      <p>在难以建立精确动力学模型的场景中，机器人通过试错学习抓取、移动等策略，用 Q 表或函数逼近版本评价状态–动作。</p>
+    </div>
+    <div class="card reveal">
+      <h3>14.3 在线推荐与广告出价</h3>
+      <p>把用户状态作为环境、推荐 / 出价作为动作，在线反馈作为奖励，用无模型方法在持续交互中调整决策策略。</p>
+    </div>
+    <div class="card reveal">
+      <h3>14.4 与后续部分可观测问题的衔接</h3>
+      <p>本讲假设状态可被直接观测；当状态只能通过带噪观测推断时，决策需在信念状态上进行，这是第四讲 POMDP 讨论的内容。</p>
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">深度 Q 网络 · 价值函数逼近</span><h3>动态演示：用函数逼近替代 Q 表，逼近最优价值曲线</h3></div>
+    <p>当状态空间很大（如图像、机器人状态）时无法存储完整 Q 表，DQN 用神经网络逼近动作价值。下面用最简单的线性模型 $V_\theta(x)=w_0+w_1 x$ 逼近一条 1D 走廊的真实最优价值 $V^*(x)=\gamma^{\,9-x}$（目标在 $x=9$，$\gamma=0.9$）。点击开始训练，观察蓝色拟合曲线如何逐步靠拢灰色真实价值曲线，以及拟合误差如何下降。</p>
+    <div class="param-row">
+      <label>γ <input type="number" id="dqnGamma" value="0.9" step="0.05" min="0.5" max="0.99"></label>
+      <label>学习率 η <input type="number" id="dqnEta" value="0.06" step="0.01" min="0.01" max="0.2"></label>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="dqnPlay">开始训练</button>
+      <button class="btn ghost" id="dqnReset">重置</button>
+      <span class="stat">回合：<b id="dqnEp">0</b></span>
+      <span class="stat">拟合误差 MSE：<b id="dqnErr">—</b></span>
+    </div>
+    <canvas id="dqnCanvas" width="720" height="260" style="margin-top:14px;"></canvas>
+    <div class="note">虚线为真实最优价值 $V^*$，实线为参数模型的当前拟合 $V_\theta$。深度强化学习正是把这条拟合曲线换成多层神经网络，从而在高维状态上泛化。</div>
+    <div class="note" id="dqnAnalyze"></div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">离策略 vs 在策略 · 悬崖行走</span><h3>动态演示：Q-learning 与 SARSA 在悬崖环境中的策略差异</h3></div>
+    <p>经典<span class="term">悬崖行走（Cliff Walking）</span>：网格底部一排是悬崖，起点左下、目标右下。每步奖励 $-1$，掉入悬崖 $-100$ 并回到起点。<span class="hl">Q-learning（离策略）</span>按最优后继价值更新，倾向学到紧贴悬崖的最短路径；<span class="hl">SARSA（在策略）</span>按实际执行的动作更新，会把探索中摔下悬崖的风险计入价值，学到远离悬崖的保守路径。点击“开始对比学习”，观察两条最终路径与回报差异。</p>
+    <div class="param-row">
+      <label>α <input type="number" id="cwAlpha" value="0.5" step="0.05" min="0.05" max="1"></label>
+      <label>ε <input type="number" id="cwEps" value="0.1" step="0.05" min="0" max="0.5"></label>
+      <label>回合数 <input type="number" id="cwEp" value="300" step="50" min="100" max="600"></label>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="cwPlay">开始对比学习</button>
+      <button class="btn ghost" id="cwReset">重置</button>
+      <span class="stat">QL 平均回报：<b id="cwQRet">—</b></span>
+      <span class="stat">SARSA 平均回报：<b id="cwSRet">—</b></span>
+    </div>
+    <canvas id="cwCanvas" width="720" height="260" style="margin-top:14px;"></canvas>
+    <div class="note">蓝色为 Q-learning 学到的路径，橙色为 SARSA 路径；底部深红格为悬崖。两者目标相同，但在策略风险估计上的差异导致路径选择不同。</div>
+    <div class="analysis" id="cwAnalyze">学习后这里比较两算法平均回报、路径长度与距悬崖距离，解读离策略/在策略的行为差异。</div>
+  </div>
+</section>
+
+<!-- 9. 练习 -->
+<section id="sec-exercise">
+  <h2 class="reveal">十五、课堂练习（含详解）</h2>
+  <div class="card reveal">
+    <p>练习 1、5、6、8 为课堂手算 / 推导，练习 3、7 可在 30 分钟内用 Python 完成，练习 2、4、9 为概念讨论。每道题都附有可折叠的详细解答过程。</p>
+
+    <h3>练习 1：一步 Q 更新（手算）</h3>
+    <p>已知 $Q(s,a)=1.2$，$r=1$，$\gamma=0.9$，$\max_{a'}Q(s',a')=0.8$，$\alpha=0.5$。求更新后的 $Q(s,a)$ 与 TD 误差。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>$$\delta=1+0.9\times0.8-1.2=0.52$$</p>
+      <p>$$Q(s,a)\leftarrow1.2+0.5\times0.52=1.46$$</p>
+    </div></details>
+
+    <h3>练习 2：离策略含义（概念）</h3>
+    <p>为什么说 Q-learning 是离策略算法？它与 SARSA 在更新目标上的关键区别是什么？这一区别对学到策略的保守程度有何影响？</p>
+    <details><summary>参考要点</summary><div class="solution">
+      <p><strong>行为策略与目标策略分离：</strong>Q-learning 中，实际与环境交互、产生样本的是带探索的<span class="term">行为策略</span> $\pi_b$（ε-贪心）；而被学习、被改进的是<span class="term">目标策略</span> $\pi_g$（贪心）。更新目标为</p>
+      <p>$$r+\gamma\max_{a'}Q(s',a')$$</p>
+      <p>它对下一动作取 $\max$，假定未来按贪心目标策略行动，与采样时实际选了哪个动作无关，因此是<span class="hl">离策略（off-policy）</span>。</p>
+      <p><strong>与 SARSA 的关键区别：</strong>SARSA 的更新目标是 $r+\gamma Q(s',a')$，其中 $a'$ 是行为策略在 $s'$ 实际采取的动作，目标策略与行为策略相同，属<span class="hl">在策略（on-policy）</span>。</p>
+      <p><strong>对策略保守程度的影响：</strong>Q-learning 估计的是“完全贪心时”的最优价值，不把探索动作本身可能带来的风险计入，学到的策略更激进、更接近理论最优；SARSA 把探索过程中可能踩到的坏动作也计入价值，学到的策略会留出安全余量，相对保守。在存在“靠近悬崖才会掉下去”的环境中，二者差异尤为明显。</p>
+    </div></details>
+
+    <h3>练习 3：Q-learning 主循环（进阶 · 编程）</h3>
+    <p>对 $3\times3$ 网格世界补全 Q-learning 主循环：初始化 Q 表，按 ε-贪心选动作、执行转移、按更新式修正 Q，直到回合结束。</p>
+<pre><code>for episode in range(EPISODES):
+    s = reset()
+    while not done:
+        a = epsilon_greedy(Q, s, eps)
+        s2, r, done = env.step(a)
+        target = r if done else r + gamma * max(Q[s2])
+        Q[s][a] += alpha * (target - Q[s][a])
+        s = s2</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>终止状态不再叠加后续价值；α 随训练逐步衰减可满足 Robbins–Monro 条件。运行足够多回合后，Q 表逼近 $Q^{*}$，由 $\arg\max_a Q(s,a)$ 提取贪心策略，可对照演示 2 的路径校验。</p>
+    </div></details>
+
+    <h3>练习 4：收敛条件讨论（推导）</h3>
+    <p>为什么要求每个 $(s,a)$ 被无限次访问？若某动作从未被尝试，Q-learning 能否发现它可能是最优的？学习率不满足 Robbins–Monro 条件会出现什么问题？</p>
+    <details><summary>参考要点</summary><div class="solution">
+      <p><strong>为什么要无限次访问每个 $(s,a)$：</strong>Q 值只能通过实际采样该状态–动作对得到更新；若某动作从未被尝试，其 Q 值一直停留在初值，无法被正确评价，算法就可能把一个其实最优的动作遗漏掉。ε-贪心的持续探索正是为了保证所有动作都有被选中的机会。</p>
+      <p><strong>学习率两个条件的含义：</strong>Robbins–Monro 条件为</p>
+      <p>$$\sum_{t=1}^{\infty}\alpha_t=\infty,\qquad \sum_{t=1}^{\infty}\alpha_t^{2}<\infty$$</p>
+      <p>第一式保证步长累计足够大，使估计能跨越初始偏差、充分逼近真值；若 $\sum\alpha_t<\infty$，后期步长过小，估计无法收敛到真值。第二式保证步长平方累计有限，使随机噪声的总扰动被控制住，估计不会一直震荡发散。两个条件一“足够大”、一“足够小”，共同保证随机逼近依概率收敛到 $Q^{*}$。</p>
+      <p><strong>反例直觉：</strong>若固定 $\alpha=1$ 不衰减，虽满足 $\sum\alpha_t=\infty$，但 $\sum\alpha_t^2=\infty$，估计会被每步样本噪声持续扰动而难以稳定；若 $\alpha$ 衰减过快，则可能过早停止学习，停在次优值附近。</p>
+    </div></details>
+
+    <h3>练习 5：样本均值在线更新（手算题 · 食堂窗口）</h3>
+    <p>某个窗口前两次满意度为 $r_1=1,\ r_2=0$，第三次满意度 $r_3=1$。用增量式均值公式 $\hat\mu\leftarrow\hat\mu+\frac{1}{n}(r-\hat\mu)$，依次计算第二次结束与第三次结束后的样本均值。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>第一次后：</strong>$\hat\mu_1=1$，$n_1=1$。</p>
+      <p><strong>第二次后：</strong>$\hat\mu_2=1+\frac{1}{2}(0-1)=0.5$，$n_2=2$。</p>
+      <p><strong>第三次后：</strong>$\hat\mu_3=0.5+\frac{1}{3}(1-0.5)=0.5+\frac{0.5}{3}\approx0.667$。</p>
+      <p>这正是 Q 表更新 $\alpha=1/n$ 时的蒙特科夫均值估计：每来一个新样本，只按 $1/n$ 的比例把估计向新样本靠拢，样本越多估计越稳定。</p>
+    </div></details>
+
+    <h3>练习 6：ε-贪心的动作概率（手算题）</h3>
+    <p>状态 $s$ 下有 3 个动作 $a_1,a_2,a_3$，当前估计 $Q(s,a_1)=0.8$（最高），$Q(s,a_2)=0.3$，$Q(s,a_3)=0.5$，探索率 $\varepsilon=0.2$。求 ε-贪心策略下每个动作被选中的概率。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p>最优动作为 $a_1$。按 ε-贪心公式：</p>
+      <p>$$\Pr(a_1)=1-\varepsilon+\frac{\varepsilon}{|\mathcal A|}=0.8+\frac{0.2}{3}\approx0.867$$</p>
+      <p>$$\Pr(a_2)=\Pr(a_3)=\frac{\varepsilon}{|\mathcal A|}=\frac{0.2}{3}\approx0.067$$</p>
+      <p>校验：$0.867+0.067+0.067\approx1$。可见即使 $a_2$ 价值最低，仍保留 $\varepsilon/3$ 的被选概率，用于探索其他动作；$\varepsilon$ 越大探索越强、利用越弱。</p>
+    </div></details>
+
+    <h3>练习 7：实现一个 ε-贪心选窗口（编程）</h3>
+    <p>设定 3 个窗口，真实满意概率分别为 0.3、0.7、0.5（伯努利抽样）。实现 ε-贪心策略：维护各窗口计数与样本均值，每轮以 $\varepsilon$ 随机选窗口、否则选当前均值最高的窗口，运行 1000 轮，画出累计满意曲线，并与纯贪心、纯随机对比。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+<pre><code>import numpy as np
+means = [0.3, 0.7, 0.5]; eps = 0.2
+counts = np.zeros(3); est = np.zeros(3); reward = 0; history = []
+for t in range(1000):
+    if np.random.rand() < eps:
+        a = np.random.randint(3)
+    else:
+        a = int(np.argmax(est))
+    r = 1 if np.random.rand() < means[a] else 0
+    counts[a] += 1
+    est[a] += (r - est[a]) / counts[a]
+    reward += r; history.append(reward / (t + 1))</code></pre>
+      <p>纯贪心在前期样本少时容易锁定次优窗口，累计平均满意率偏低；纯随机利用不足；ε-贪心在探索若干窗口后逐步转向最优窗口，长期平均满意率最接近真实最优 0.7。可在演示 3 中切换三种策略直观对照。</p>
+    </div></details>
+
+    <h3>练习 8：TD 误差符号与更新方向（手算题）</h3>
+    <p>已知 $Q(s,a)=2.0$，执行动作后奖励 $r=0$，下一状态 $s'$ 的最大动作价值 $\max_{a'}Q(s',a')=1.0$，$\gamma=0.9$，$\alpha=0.5$。(1) 计算 TD 目标与 TD 误差 $\delta$；(2) 判断该动作价值应被上调还是下调，并说明理由；(3) 求更新后的 $Q(s,a)$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><strong>(1) TD 目标与误差：</strong></p>
+      <p>$$\text{目标}=r+\gamma\max_{a'}Q(s',a')=0+0.9\times1.0=0.9$$</p>
+      <p>$$\delta=\text{目标}-Q(s,a)=0.9-2.0=-1.1$$</p>
+      <p><strong>(2) 更新方向：</strong>$\delta<0$，说明当前估计 $Q(s,a)=2.0$ 高于“即时奖励加后继最优价值”所支持的水平，因此该动作价值应被<span class="hl">下调</span>。TD 误差为正表示高估不足、需要上调；为负表示高估、需要下调。</p>
+      <p><strong>(3) 更新后价值：</strong></p>
+      <p>$$Q(s,a)\leftarrow Q(s,a)+\alpha\delta=2.0+0.5\times(-1.1)=1.45$$</p>
+      <p>学习率 $\alpha$ 控制每次向目标靠拢的步长：$\alpha$ 越大调整越剧烈但容易震荡，$\alpha$ 越小越平稳但收敛越慢；长期按 Robbins–Monro 条件衰减时，估计值收敛到 $Q^{*}$。</p>
+    </div></details>
+
+    <h3>练习 9：强化学习与 MDP 的关系（概念）</h3>
+    <p>用自己的话说明：MDP 与强化学习是什么关系？为什么说动态规划和 Q-learning 都是“在 MDP 上求最优策略”的方法，二者的区别在哪里？</p>
+    <details><summary>参考要点</summary><div class="solution">
+      <p><strong>框架与解法：</strong>MDP 用 $\langle\mathcal S,\mathcal A,P,R,\gamma\rangle$ 描述决策环境；强化学习是在这样的环境中通过交互样本学习最优策略的范式。MDP 是“问题模型”，强化学习是“求解思路”。</p>
+      <p><strong>两条求解路线：</strong>当 $P(s'\mid s,a)$、$R(s,a)$ 已知时，动态规划可以直接对期望求和、迭代更新价值；当模型未知时，Q-learning 等无模型方法用试错样本估计动作价值，同样收敛到 $Q^{*}$ 与 $\pi^{*}$。</p>
+      <p><strong>共同点：</strong>二者最终都在同一个 MDP 上回答“每个状态选哪个动作最好”；差别只在于是否需要预先知道转移与奖励模型。</p>
+    </div></details>
+
+    <div class="note">思考题：Q-learning 用 $\max$ 估计下一状态价值，在价值估计存在噪声时会带来什么偏差？Double Q-learning 是如何缓解这一问题的？</div>
+  </div>
+</section>
+
+<!-- 拓展阅读：代表性文献 -->
+  <section id="sec-refs">
+  <h2 class="reveal">十六、拓展阅读：代表性文献</h2>
+  <div class="card reveal">
+    <p>以下文献分为「经典奠基」与「近年进展（2021 年以来）」两组，各 2 篇与 3 篇；著录含作者、标题、期刊 / 出版社、卷号、期号、页码与年份，链接均为 DOI 持久标识或 arXiv / 官方存档，可直接访问。</p>
+    <h3>经典奠基文献</h3>
+    <h3>[1] Learning to Predict by the Methods of Temporal Differences <span class="badge">经典</span></h3>
+    <p>Sutton, R. S. (1988). Learning to Predict by the Methods of Temporal Differences. <em>Machine Learning</em>, 3(1), 9–44. DOI: 10.1007/BF00115009.</p>
+    <p><a href="https://doi.org/10.1007/BF00115009" target="_blank" rel="noopener">https://doi.org/10.1007/BF00115009</a></p>
+    <h3>[2] Q-learning <span class="badge">经典</span></h3>
+    <p>Watkins, C. J. C. H., Dayan, P. (1992). Q-learning. <em>Machine Learning</em>, 8(3–4), 279–292. DOI: 10.1007/BF00992698.</p>
+    <p><a href="https://doi.org/10.1007/BF00992698" target="_blank" rel="noopener">https://doi.org/10.1007/BF00992698</a></p>
+    <h3>近年进展（2021 年以来）</h3>
+    <h3>[3] Transfer Learning in Deep Reinforcement Learning: A Survey <span class="badge">近年</span></h3>
+    <p>Zhu, Z., Lin, K., Jain, A. K., Zhou, J. (2023). Transfer Learning in Deep Reinforcement Learning: A Survey. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>, 45(11), 13344–13362. DOI: 10.1109/TPAMI.2023.3292075.</p>
+    <p><a href="https://doi.org/10.1109/TPAMI.2023.3292075" target="_blank" rel="noopener">https://doi.org/10.1109/TPAMI.2023.3292075</a> ｜ 开放全文：<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11018366/" target="_blank" rel="noopener">PMC11018366</a></p>
+    <h3>[4] A Survey on Offline Reinforcement Learning: Taxonomy, Review, and Open Problems <span class="badge">近年</span></h3>
+    <p>Prudencio, R. F., Maximo, M. R. O. A., Colombini, E. L. (2024). A Survey on Offline Reinforcement Learning: Taxonomy, Review, and Open Problems. <em>IEEE Transactions on Neural Networks and Learning Systems</em>, 35(8), 10237–10257. DOI: 10.1109/TNNLS.2023.3250269.</p>
+    <p><a href="https://doi.org/10.1109/TNNLS.2023.3250269" target="_blank" rel="noopener">https://doi.org/10.1109/TNNLS.2023.3250269</a></p>
+    <h3>[5] A Survey on Causal Reinforcement Learning <span class="badge">近年</span></h3>
+    <p>Zeng, Y., Cai, R., Sun, F., Huang, L., Hao, Z. (2025). A Survey on Causal Reinforcement Learning. <em>IEEE Transactions on Neural Networks and Learning Systems</em>, 36(4), 5942–5962. DOI: 10.1109/TNNLS.2024.3403001.</p>
+    <p><a href="https://doi.org/10.1109/TNNLS.2024.3403001" target="_blank" rel="noopener">https://doi.org/10.1109/TNNLS.2024.3403001</a> ｜ 开放全文：<a href="https://arxiv.org/abs/2302.05209" target="_blank" rel="noopener">arXiv:2302.05209</a></p>
+  </div>
+  </section>
+
+</main>
+
+<footer><div class="wrap">硕士生课程《人工智能数学方法（第三季）》· 第三讲 强化学习与 Q-learning · 2026年</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 演示 1：一步 Q 更新计算器 */
+$('qCalc').onclick=()=>{
+  const q=parseFloat($('qIn').value), r=parseFloat($('rIn').value),
+        mq=parseFloat($('mqIn').value), g=parseFloat($('gIn').value), al=parseFloat($('aIn').value);
+  const out=$('qOut');
+  if([q,r,mq,g,al].some(isNaN)){out.textContent='请填写完整数值。';return;}
+  const delta=r+g*mq-q;
+  const qNew=q+al*delta;
+  out.innerHTML=`$$\\delta_t=${r}+${g}\\times(${mq})-(${q})=\\mathbf{${delta.toFixed(3)}}$$
+    $$Q(s,a)\\leftarrow ${q}+${al}\\times(${delta.toFixed(3)})=\\mathbf{${qNew.toFixed(3)}}$$`;
+  if(window.MathJax)MathJax.typeset([out]);
+  const ana=$('qAnalyze');
+  const sign=delta>0?'正：实际表现好于当前估计，Q 值应上调':delta<0?'负：实际表现差于当前估计，Q 值应下调':'为零：当前估计已与目标一致';
+  const step=al*Math.abs(delta);
+  ana.innerHTML=`数据解读：TD 误差 $\\delta=${delta.toFixed(3)}$，方向<b>${sign}</b>。本次更新幅度为 $\\alpha|\\delta|=${step.toFixed(3)}$：学习率 α 越大，单次更新越激进；α=1 时 Q 值直接被目标值覆盖，α 接近 0 时几乎不更新。目标值 $r+\\gamma\\max Q(s')=${(r+g*mq).toFixed(3)}$ 中，γ 越大，后继价值 $\max Q(s')$ 对当前 Q 的贡献越重；γ=0 时目标只含即时奖励 $r$。可把 α 在 0.1～1 间切换，对比新 Q 值偏离旧值的程度。`;
+  if(window.MathJax)MathJax.typeset([ana]);
+};
+
+/* 演示 2：网格世界在线 Q 学习 */
+const N=5, GAMMA=0.9, STEP=-0.04, GOAL_R=1.0, MAX_STEP=40;
+const GOAL={r:4,c:4}, START={r:0,c:0};
+const BLOCKS=[{r:1,c:1},{r:1,c:3},{r:3,c:1},{r:3,c:3}];
+const ACTS=[{dr:-1,dc:0,arrow:'↑'},{dr:0,dc:1,arrow:'→'},{dr:1,dc:0,arrow:'↓'},{dr:0,dc:-1,arrow:'←'}];
+const idx=(r,c)=>r*N+c;
+const inB=(r,c)=>r>=0&&r<N&&c>=0&&c<N;
+const isBlock=(r,c)=>BLOCKS.some(b=>b.r===r&&b.c===c);
+const isGoal=(r,c)=>GOAL.r===r&&GOAL.c===c;
+
+let Q, agent, ep, step, epReturn, running, timer, returns;
+const gridEl=$('gridworld'), canvas=$('retCanvas'), ctx=canvas.getContext('2d');
+
+function initQL(){
+  if(timer){clearInterval(timer);timer=null;}
+  Q=Array.from({length:N*N},()=>[0,0,0,0]);
+  agent={...START}; ep=0; step=0; epReturn=0; returns=[]; running=false;
+  renderQL(); drawCurve();
+  $('qlEp').textContent='0'; $('qlRet').textContent='0';
+  $('qlStart').textContent='开始学习';
+}
+function nextPos(r,c,a){
+  const nr=r+ACTS[a].dr, nc=c+ACTS[a].dc;
+  if(!inB(nr,nc)||isBlock(nr,nc))return{r,c};
+  return{r:nr,c:nc};
+}
+function epsGreedy(s){
+  const eps=parseFloat($('epsIn').value);
+  if(Math.random()<eps)return Math.floor(Math.random()*4);
+  const q=Q[s];let best=0;
+  for(let a=1;a<4;a++)if(q[a]>q[best])best=a;
+  return best;
+}
+function qlStep(){
+  const s=idx(agent.r,agent.c);
+  const a=epsGreedy(s);
+  const n=nextPos(agent.r,agent.c,a);
+  const r=isGoal(n.r,n.c)?GOAL_R:STEP;
+  const s2=idx(n.r,n.c); const done=isGoal(n.r,n.c);
+  const alpha=parseFloat($('alphaIn').value);
+  const target=done?r:r+GAMMA*Math.max(...Q[s2]);
+  Q[s][a]+=alpha*(target-Q[s][a]);
+  agent=n; step++; epReturn+=r;
+  if(done||step>=MAX_STEP){
+    returns.push(epReturn); ep++;
+    $('qlEp').textContent=ep; $('qlRet').textContent=epReturn.toFixed(2);
+    agent={...START}; step=0; epReturn=0; drawCurve();
+  }
+  renderQL();
+}
+function bestArrow(s){
+  const q=Q[s];let best=0;
+  for(let a=1;a<4;a++)if(q[a]>q[best])best=a;
+  return{arrow:ACTS[best].arrow,val:q[best]};
+}
+function renderQL(){
+  gridEl.innerHTML='';
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const cell=document.createElement('div');cell.className='cell';
+    if(isBlock(r,c)){cell.classList.add('obstacle');cell.innerHTML='<span>▓</span>';}
+    else if(isGoal(r,c)){cell.classList.add('goal');cell.innerHTML='<span class="v">★</span><span class="arrow">终点</span>';}
+    else{
+      const s=idx(r,c),b=bestArrow(s);
+      const t=Math.max(0,Math.min(1,(b.val+0.5)/1.5));
+      cell.style.background=`rgb(${255-(255-192)*t},${255-(255-127)*t},${255-(255-42)*t})`;
+      cell.innerHTML=`<span class="v">${b.val.toFixed(2)}</span><span class="arrow">${b.arrow}</span>`;
+    }
+    if(agent&&agent.r===r&&agent.c===c)cell.classList.add('agent');
+    gridEl.appendChild(cell);
+  }
+  const ana=$('qlAnalyze');
+  if(ana){
+    if(!returns||returns.length===0){ana.innerHTML='点击“开始学习”，观察回合回报曲线与 Q 值演化。';}
+    else{
+      const tail=returns.slice(-10);const avg=tail.reduce((a,b)=>a+b,0)/tail.length;
+      const allQ=Q.flat();const qmax=Math.max(...allQ),qmin=Math.min(...allQ);
+      const alpha=parseFloat($('alphaIn').value),eps=parseFloat($('epsIn').value);
+      ana.innerHTML=`数据解读：已完成 <b>${returns.length}</b> 回合，最近 10 回合平均回报 <b>${avg.toFixed(3)}</b>；当前 Q 值范围 $[${qmin.toFixed(2)},\\;${qmax.toFixed(2)}]$。学习率 α=${alpha.toFixed(2)} 控制单次更新幅度，ε=${eps.toFixed(2)} 控制随机探索比例。α 偏大时 Q 值跟随样本快但易震荡；ε 偏大会持续尝试陌生动作、回报波动增加，偏小则可能过早锁定次优路径。回合回报由负转正并趋稳，说明贪心策略逐步学到了通向终点的较优路径。`;
+      if(window.MathJax)MathJax.typeset([ana]);
+    }
+  }
+}
+function drawCurve(){
+  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#dbe7f0';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(40,15);ctx.lineTo(40,h-28);ctx.lineTo(w-12,h-28);ctx.stroke();
+  if(returns.length===0)return;
+  const min=Math.min(...returns),max=Math.max(...returns,0.01);
+  ctx.strokeStyle='#2c8a8a';ctx.lineWidth=2.5;ctx.beginPath();
+  returns.forEach((v,i)=>{
+    const x=40+(w-52)*(i/Math.max(1,returns.length-1));
+    const y=h-28-(h-44)*((v-min)/(max-min||1));
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.fillStyle='#51647a';ctx.font='13px sans-serif';
+  ctx.fillText('回报',10,22);ctx.fillText('回合',w-52,h-8);
+}
+$('qlStart').onclick=()=>{
+  if(running){clearInterval(timer);running=false;$('qlStart').textContent='继续学习';return;}
+  running=true;$('qlStart').textContent='暂停';
+  timer=setInterval(qlStep,260);
+};
+$('qlReset').onclick=initQL;
+initQL();
+
+/* 演示 3：食堂选窗口（探索-利用） */
+const BD={means:[0.3,0.7,0.5],counts:[0,0,0],sum:[0,0,0],est:[0,0,0],strat:'eps',total:0,n:0};
+const bdColors=['#4a90d9','#2c8a8a','#d99a4a'];
+function bdMeans(){return [parseFloat($('bdM0').value)||0,parseFloat($('bdM1').value)||0,parseFloat($('bdM2').value)||0];}
+function bdPull(a){BD.means=bdMeans();const r=Math.random()<BD.means[a]?1:0;BD.counts[a]++;BD.sum[a]+=r;BD.est[a]=BD.sum[a]/BD.counts[a];BD.total+=r;BD.n++;bdRender();}
+function bdChoose(){
+  if(BD.strat==='random')return Math.floor(Math.random()*3);
+  if(BD.strat==='eps'&&Math.random()<0.2)return Math.floor(Math.random()*3);
+  let best=0;for(let a=1;a<3;a++){if(BD.counts[a]===0)return a;if(BD.est[a]>BD.est[best])best=a;}return best;
+}
+function bdRender(){
+  const wrap=$('bdArms');wrap.innerHTML='';
+  for(let a=0;a<3;a++){
+    const est=BD.counts[a]?BD.est[a]:0;
+    const div=document.createElement('div');div.className='arm';
+    const names=['A','B','C'];
+    div.innerHTML=`<div class="row"><span class="lbl">窗口 ${names[a]}</span>
+      <div class="bar-bg"><div class="bar" style="width:${est*100}%;background:${bdColors[a]}"></div></div>
+      <span class="meta">${est.toFixed(3)}</span></div>
+      <div class="meta">已选 ${BD.counts[a]} 次 · 满意 ${BD.sum[a]} 次</div>`;
+    wrap.appendChild(div);
+  }
+  $('bdSummary').textContent=`累计满意：${BD.total}；已选：${BD.n} 次。当前策略：${BD.strat==='eps'?'ε-贪心（偶尔探索）':BD.strat==='greedy'?'纯贪心（只吃当前最好）':'纯随机（随便选）'}。`;
+  const ana=$('bdAnalyze');
+  if(ana){
+    if(BD.n===0){ana.innerHTML='选过窗口后，这里比较各窗口样本均值与真实满意率。';return;}
+    const trueBest=BD.means.indexOf(Math.max(...BD.means));
+    const estBest=BD.est.indexOf(Math.max(...BD.est));
+    const names=['A','B','C'];const known=BD.counts.map((c,i)=>`窗口 ${names[i]} 真实 ${BD.means[i].toFixed(2)} / 估计 ${BD.counts[i]?BD.est[i].toFixed(3):'—'}（样本 ${BD.counts[i]}）`).join('；');
+    const agree=estBest===trueBest;
+    ana.innerHTML=`数据解读：${known}。真实最好吃的是 <b>窗口 ${names[trueBest]}</b>，当前样本均值最高的是 <b>窗口 ${names[estBest]}</b>，${agree?'估计与真实一致，已识别出最优窗口。':'尚未一致：样本不足或探索不够，估计可能把次优窗口误判为最优。'} 纯贪心在前期样本少时容易“锁定”偶然占优的窗口；ε-贪心通过偶尔随机尝试保留重新发现最优窗口的机会；纯随机不区分优劣，长期满意率接近期望均值。可把某个窗口的真实满意率调到明显最高，再切换三种策略对比累计满意次数。`;
+  }
+}
+$('bdArm0').onclick=()=>bdPull(0);$('bdArm1').onclick=()=>bdPull(1);$('bdArm2').onclick=()=>bdPull(2);
+$('bdAuto').onclick=()=>{for(let k=0;k<50;k++)bdPull(bdChoose());};
+const bdSet=(s,btns)=>{BD.strat=s;Object.values(btns).forEach(b=>b.classList.remove('sel'));btns[s].classList.add('sel');};
+$('bdPEps').onclick=()=>bdSet('eps',{eps:$('bdPEps'),greedy:$('bdPGreedy'),random:$('bdPRandom')});
+$('bdPGreedy').onclick=()=>bdSet('greedy',{eps:$('bdPEps'),greedy:$('bdPGreedy'),random:$('bdPRandom')});
+$('bdPRandom').onclick=()=>bdSet('random',{eps:$('bdPEps'),greedy:$('bdPGreedy'),random:$('bdPRandom')});
+$('bdReset').onclick=()=>{BD.counts=[0,0,0];BD.sum=[0,0,0];BD.est=[0,0,0];BD.total=0;BD.n=0;bdRender();};
+bdRender();
+
+/* 演示 4：广告位选择（自动播放 + 曲线 + 解读） */
+const AD={means:[0.4,0.6],imp:[0,0],clk:[0,0],reward:0,regret:0,best:0.6,hReward:[],hRegret:[],timer:null};
+function adMeans(){return [parseFloat($('adM0').value)||0,parseFloat($('adM1').value)||0];}
+function adShow(a){AD.means=adMeans();AD.best=Math.max(...AD.means);const r=Math.random()<AD.means[a]?1:0;AD.imp[a]++;AD.clk[a]+=r;AD.reward+=r;AD.regret+=AD.best-AD.means[a];AD.hReward.push(AD.reward);AD.hRegret.push(AD.regret);adRender();}
+function adGreedy(){const ctr=i=>AD.imp[i]?AD.clk[i]/AD.imp[i]:1;return ctr(0)>=ctr(1)?0:1;}
+function adRender(){
+  const c0=AD.imp[0]?AD.clk[0]/AD.imp[0]:null, c1=AD.imp[1]?AD.clk[1]/AD.imp[1]:null;
+  $('adAImp').textContent=`${AD.imp[0]} / ${AD.clk[0]}`;
+  $('adBImp').textContent=`${AD.imp[1]} / ${AD.clk[1]}`;
+  $('adACtr').textContent=c0===null?'—':c0.toFixed(3);
+  $('adBCtr').textContent=c1===null?'—':c1.toFixed(3);
+  $('adReward').textContent=AD.reward;
+  $('adRegret').textContent=AD.regret.toFixed(3);
+  adChart();adAnalyze();
+}
+function adChart(){
+  const cv=$('adCanvas');const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad=34;ctx.clearRect(0,0,W,H);
+  const n=AD.hReward.length;if(!n)return;
+  const maxR=Math.max(1,...AD.hRegret);
+  const X=i=>pad+(W-2*pad)*(n===1?0.5:i/(50-1));
+  const Yrw=v=>H-pad-(H-2*pad)*(v/50);
+  const Yrg=v=>H-pad-(H-2*pad)*(v/maxR);
+  ctx.strokeStyle='#e6edf3';ctx.lineWidth=1;
+  for(let g=0;g<=5;g++){const y=H-pad-(H-2*pad)*g/5;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  ctx.font='13px sans-serif';ctx.fillStyle='#51647a';ctx.fillText('点击',6,16);ctx.fillText('遗憾',W-pad-44,16);
+  ctx.strokeStyle='#2f6db3';ctx.lineWidth=2.5;ctx.beginPath();
+  AD.hReward.forEach((v,i)=>{const x=X(i),y=Yrw(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.strokeStyle='#d98a2b';ctx.lineWidth=2.5;ctx.beginPath();
+  AD.hRegret.forEach((v,i)=>{const x=X(i),y=Yrg(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.fillStyle='#2f6db3';ctx.fillText('累计点击',pad+4,H-10);
+  ctx.fillStyle='#d98a2b';ctx.fillText('累计遗憾',pad+72,H-10);
+}
+function adAnalyze(){
+  const box=$('adAnalyze');if(!box)return;
+  const n=AD.imp[0]+AD.imp[1];
+  if(n===0){box.textContent='点击左侧按钮手动曝光，或点“自动曝光 50 次”观察点击率估计与遗憾的演化。';return;}
+  const c0=AD.imp[0]?AD.clk[0]/AD.imp[0]:0,c1=AD.imp[1]?AD.clk[1]/AD.imp[1]:0;
+  const trueBest=AD.means.indexOf(Math.max(...AD.means));
+  const estBest=c0>=c1?0:1;
+  const dev0=AD.imp[0]?Math.abs(c0-AD.means[0]):null,dev1=AD.imp[1]?Math.abs(c1-AD.means[1]):null;
+  box.innerHTML=`结果解读：共曝光 ${n} 次，累计点击 ${AD.reward} 次，累计遗憾 ${AD.regret.toFixed(3)}（单次最优收益 ${AD.best.toFixed(2)}）。广告 A 样本 ${AD.imp[0]} 次、估计 CTR ${c0.toFixed(3)}（真实 ${AD.means[0].toFixed(2)}，偏差 ${dev0===null?'—':dev0.toFixed(3)}）；广告 B 样本 ${AD.imp[1]} 次、估计 CTR ${c1.toFixed(3)}（真实 ${AD.means[1].toFixed(2)}，偏差 ${dev1===null?'—':dev1.toFixed(3)}）。真实最优为 <b>广告 ${trueBest?'B':'A'}</b>，贪心当前偏向 <b>广告 ${estBest?'B':'A'}</b>，${estBest===trueBest?'选择方向正确。':'方向可能被早期样本误导。'} 样本量越少，估计偏差越大；遗憾主要来自把曝光分给 CTR 较低的广告。探索不足时估计容易偏离真实值，因此在线系统普遍采用 ε-贪心、UCB 或 Thompson 采样。`;
+}
+function adStop(){if(AD.timer){clearInterval(AD.timer);AD.timer=null;$('adAuto').textContent='自动曝光 50 次';}}
+$('adA').onclick=()=>{adStop();adShow(0);};
+$('adB').onclick=()=>{adStop();adShow(1);};
+$('adAuto').onclick=()=>{
+  if(AD.timer){adStop();return;}
+  $('adAuto').textContent='暂停';
+  AD.timer=setInterval(()=>{if(AD.imp[0]+AD.imp[1]>=50){adStop();return;}adShow(adGreedy());},200);
+};
+$('adReset').onclick=()=>{adStop();AD.imp=[0,0];AD.clk=[0,0];AD.reward=0;AD.regret=0;AD.hReward=[];AD.hRegret=[];adRender();};
+adRender();
+
+/* 演示 5：DQN 价值函数逼近示意 */
+const DQN={w0:0,w1:0,ep:0,err:null,timer:null,gamma:0.9,eta:0.06};
+function dqnRead(){DQN.gamma=parseFloat($('dqnGamma').value)||0.9;DQN.eta=parseFloat($('dqnEta').value)||0.06;}
+function dqnVstar(x){return Math.pow(DQN.gamma,9-x);}
+function dqnF(x){return DQN.w0+DQN.w1*x;}
+function dqnStep(){
+  dqnRead();
+  for(let k=0;k<8;k++){
+    const x=Math.floor(Math.random()*10);
+    const t=dqnVstar(x),f=dqnF(x),e=f-t;
+    DQN.w0-=DQN.eta*e;DQN.w1-=DQN.eta*e*x;
+  }
+  DQN.ep++;
+  let mse=0;for(let x=0;x<=9;x++){const e=dqnF(x)-dqnVstar(x);mse+=e*e;}
+  DQN.err=mse/10;dqnRender();
+}
+function dqnRender(){
+  const cv=$('dqnCanvas'),ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,pad=30;ctx.clearRect(0,0,W,H);
+  const X=x=>pad+(W-2*pad)*(x/9);
+  const Y=v=>H-pad-(H-2*pad)*v;
+  ctx.strokeStyle='#e6edf3';ctx.lineWidth=1;
+  for(let g=0;g<=4;g++){const y=Y(g/4);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+  ctx.font='13px sans-serif';ctx.fillStyle='#51647a';
+  for(let g=0;g<=4;g++)ctx.fillText((g/4).toFixed(2),4,Y(g/4)+4);
+  // 真实价值虚线
+  ctx.strokeStyle='#9aa7b5';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();
+  for(let x=0;x<=9;x++){const px=X(x),py=Y(dqnVstar(x));x?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();ctx.setLineDash([]);
+  // 拟合实线
+  ctx.strokeStyle='#2f6db3';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let x=0;x<=9;x++){const px=X(x),py=Y(Math.max(0,Math.min(1,dqnF(x))));x?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();
+  ctx.fillStyle='#9aa7b5';ctx.fillText('真实 $V^*$',pad+4,16);
+  ctx.fillStyle='#2f6db3';ctx.fillText('拟合 $V_\\theta$',pad+86,16);
+  $('dqnEp').textContent=DQN.ep;
+  $('dqnErr').textContent=DQN.err===null?'—':DQN.err.toFixed(4);
+  const box=$('dqnAnalyze');
+  if(box){
+    if(DQN.ep===0){box.textContent='点击“开始训练”，观察拟合曲线向真实价值曲线靠拢。';}
+    else box.innerHTML=`结果解读：γ=${DQN.gamma.toFixed(2)}、学习率 η=${DQN.eta.toFixed(3)}，训练 ${DQN.ep} 回合后，全区间均方误差 MSE=${DQN.err.toFixed(4)}。η 偏大时拟合收敛快但可能在目标曲线附近震荡；η 偏小则更新缓慢。线性模型只能近似指数衰减的真实价值，在两端仍有偏差；这正是深度 Q 网络用非线性神经网络替代线性拟合的原因——网络能表达更复杂的价值曲面，并在高维状态间泛化。`;
+  }
+}
+function dqnStop(){if(DQN.timer){clearInterval(DQN.timer);DQN.timer=null;$('dqnPlay').textContent='开始训练';}}
+$('dqnPlay').onclick=()=>{
+  if(DQN.timer){dqnStop();return;}
+  $('dqnPlay').textContent='暂停';
+  DQN.timer=setInterval(()=>{if(DQN.ep>=120){dqnStop();return;}dqnStep();},200);
+};
+$('dqnReset').onclick=()=>{dqnStop();dqnRead();DQN.w0=0;DQN.w1=0;DQN.ep=0;DQN.err=null;dqnRender();};
+$('dqnGamma').oninput=()=>{dqnStop();dqnRead();DQN.w0=0;DQN.w1=0;DQN.ep=0;DQN.err=null;dqnRender();};
+$('dqnEta').oninput=()=>{dqnRead();};
+dqnRender();
+
+/* 演示 5：悬崖行走 Q-learning vs SARSA */
+const CW={R:4,C:12,start:[3,0],goal:[3,11],cliff:new Set(),Q:{},pathQ:[],pathS:[],retQ:[],retS:[],done:false};
+for(let c=1;c<=10;c++)CW.cliff.add('3,'+c);
+const CW_ACTS=[[-1,0],[0,1],[1,0],[0,-1]];
+function cwStep(r,c,a){
+  let nr=r+CW_ACTS[a][0],nc=c+CW_ACTS[a][1];
+  if(nr<0||nr>=CW.R||nc<0||nc>=CW.C){nr=r;nc=c;}
+  const k=nr+','+nc;
+  if(CW.cliff.has(k))return{r:CW.start[0],c:CW.start[1],reward:-100,fall:true};
+  const done=(nr===CW.goal[0]&&nc===CW.goal[1]);
+  return{r:nr,c:nc,reward:done?0:-1,fall:false,done};
+}
+function cwEps(Q,s,eps){
+  if(Math.random()<eps)return Math.floor(Math.random()*4);
+  const q=Q[s];let b=0;for(let a=1;a<4;a++)if(q[a]>q[b])b=a;return b;
+}
+function cwTrain(algo){
+  const alpha=parseFloat($('cwAlpha').value)||0.5,eps=parseFloat($('cwEps').value)||0.1,ep=parseInt($('cwEp').value)||300,gamma=0.99;
+  const Q={};for(let r=0;r<CW.R;r++)for(let c=0;c<CW.C;c++)Q[r+','+c]=[0,0,0,0];
+  const returns=[];
+  for(let e=0;e<ep;e++){
+    let [r,c]=CW.start;let s=r+','+c;let a=cwEps(Q,s,eps);let ret=0;
+    for(let t=0;t<100;t++){
+      const n=cwStep(r,c,a);ret+=n.reward;
+      const s2=n.r+','+n.c;
+      let target;
+      if(algo==='ql')target=n.reward+(n.done?0:gamma*Math.max(...Q[s2]));
+      else{const a2=cwEps(Q,s2,eps);target=n.reward+(n.done?0:gamma*Q[s2][a2]);}
+      Q[s][a]+=alpha*(target-Q[s][a]);
+      r=n.r;c=n.c;s=s2;
+      if(algo==='sarsa')a=cwEps(Q,s2,eps);
+      if(n.done||n.fall)break;
+    }
+    returns.push(ret);
+  }
+  // 贪心路径
+  let [r,c]=CW.start;const path=[[r,c]];const seen=new Set();
+  while(!(r===CW.goal[0]&&c===CW.goal[1])&&path.length<30){
+    const q=Q[r+','+c];let b=0;for(let a=1;a<4;a++)if(q[a]>q[b])b=a;
+    const nr=r+CW_ACTS[b][0],nc=c+CW_ACTS[b][1];
+    if(nr<0||nr>=CW.R||nc<0||nc>=CW.C||CW.cliff.has(nr+','+nc))break;
+    r=nr;c=nc;const k=r+','+c;if(seen.has(k))break;seen.add(k);path.push([r,c]);
+  }
+  return{Q,path,returns};
+}
+function cwRender(){
+  const cv=$('cwCanvas'),ctx=cv.getContext('2d');const W=cv.width,H=cv.height;
+  const pad=20,cw=(W-2*pad)/CW.C,ch=(H-2*pad)/CW.R;ctx.clearRect(0,0,W,H);
+  for(let r=0;r<CW.R;r++)for(let c=0;c<CW.C;c++){
+    const x=pad+c*cw,y=pad+r*ch;
+    if(CW.cliff.has(r+','+c))ctx.fillStyle='#f3c2c2';
+    else if(r===CW.goal[0]&&c===CW.goal[1])ctx.fillStyle='#d8f3dc';
+    else if(r===CW.start[0]&&c===CW.start[1])ctx.fillStyle='#e6f0f9';
+    else ctx.fillStyle='#f2f7fb';
+    ctx.fillRect(x+1,y+1,cw-2,ch-2);
+  }
+  ctx.fillStyle='#51647a';ctx.font='12px sans-serif';
+  ctx.fillText('起',pad+CW.start[1]*cw+4,pad+CW.start[0]*ch+ch/2+4);
+  ctx.fillText('目标',pad+CW.goal[1]*cw-18,pad+CW.goal[0]*ch+ch/2+4);
+  function drawPath(path,color){if(!path||!path.length)return;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();
+    path.forEach(([r,c],i)=>{const x=pad+c*cw+cw/2,y=pad+r*ch+ch/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();}
+  drawPath(CW.pathQ,'#2f6db3');drawPath(CW.pathS,'#d98a2b');
+  ctx.fillStyle='#2f6db3';ctx.fillText('Q-learning',pad+4,16);
+  ctx.fillStyle='#d98a2b';ctx.fillText('SARSA',pad+120,16);
+}
+function cwAnalyze(){
+  const ana=$('cwAnalyze');
+  if(!CW.done){ana.innerHTML='点击“开始对比学习”，两种算法在同一悬崖环境中训练后，这里比较策略与回报。';return;}
+  const avg=arr=>{const t=arr.slice(-50);return t.reduce((a,b)=>a+b,0)/t.length;};
+  const qRet=avg(CW.retQ),sRet=avg(CW.retS);
+  const lenQ=CW.pathQ.length-1,lenS=CW.pathS.length-1;
+  const rowAvg=p=>p.length?p.reduce((s,x)=>s+x[0],0)/p.length:0;
+  const rowQ=rowAvg(CW.pathQ),rowS=rowAvg(CW.pathS);
+  ana.innerHTML=`数据解读：训练 ${parseInt($('cwEp').value)||300} 回合后，Q-learning 最近 50 回合平均回报 <b>${qRet.toFixed(2)}</b>，SARSA 为 <b>${sRet.toFixed(2)}</b>。Q-learning 路径长 ${lenQ} 步，平均所在行 ${rowQ.toFixed(2)}（行号越大越靠近底部悬崖）；SARSA 路径长 ${lenS} 步，平均所在行 ${rowS.toFixed(2)}。SARSA 路径通常更靠上、离悬崖更远：它按实际会执行的（含 ε 探索的）动作评估价值，把偶尔失足摔下的风险计入，因而策略更保守；Q-learning 按贪心最优后继价值更新，忽略探索带来的风险，倾向走最短但贴悬崖的路线。实际部署中若探索失误代价很高（如机器人碰撞、安全事故），在策略方法或加入安全约束更稳妥。`;
+}
+$('cwPlay').onclick=()=>{
+  const q=cwTrain('ql'),s=cwTrain('sarsa');
+  CW.pathQ=q.path;CW.pathS=s.path;CW.retQ=q.returns;CW.retS=s.returns;CW.done=true;
+  $('cwQRet').textContent=(q.returns.slice(-50).reduce((a,b)=>a+b,0)/50).toFixed(2);
+  $('cwSRet').textContent=(s.returns.slice(-50).reduce((a,b)=>a+b,0)/50).toFixed(2);
+  cwRender();cwAnalyze();
+};
+$('cwReset').onclick=()=>{CW.pathQ=[];CW.pathS=[];CW.retQ=[];CW.retS=[];CW.done=false;$('cwQRet').textContent='—';$('cwSRet').textContent='—';cwRender();cwAnalyze();};
+cwRender();cwAnalyze();
+
+/* 演示 5：智能体-环境闭环（手动/自动走走廊） */
+const LP={len:5,start:0,goal:4,step:-0.02,goalR:1,gamma:0.9,state:0,steps:0,ret:0,act:null,r:null,next:null,timer:null};
+function lpRender(){
+  const g=$('loopGrid');g.innerHTML='';
+  for(let i=0;i<LP.len;i++){
+    const c=document.createElement('div');c.className='cell';
+    if(i===LP.goal)c.classList.add('goal');
+    if(i===LP.state)c.classList.add('agent');
+    c.innerHTML=`<span class="v">${i===LP.goal?'★':i}</span><span class="arrow">${i===LP.state?'●':''}</span>`;
+    g.appendChild(c);
+  }
+  $('loopState').textContent=LP.state;
+  $('loopAct').textContent=LP.act===null?'—':(LP.act===1?'向右 →':'向左 ←');
+  $('loopR').textContent=LP.r===null?'—':LP.r.toFixed(2);
+  $('loopNext').textContent=LP.next===null?'—':LP.next;
+  $('loopSteps').textContent=LP.steps;
+  $('loopReturn').textContent=LP.ret.toFixed(3);
+}
+function lpStep(){
+  if(LP.state===LP.goal)return;
+  const a=Math.random()<0.5?0:1;
+  let nr=LP.state+(a===1?1:-1);
+  if(nr<0||nr>=LP.len)nr=LP.state;
+  const r=nr===LP.goal?LP.goalR:LP.step;
+  LP.act=a;LP.next=nr;LP.r=r;LP.steps++;
+  LP.ret+=Math.pow(LP.gamma,LP.steps-1)*r;
+  LP.state=nr;
+  const log=$('loopLog');
+  log.innerHTML=`第 ${LP.steps} 步：状态 $S_t$ → 动作 $A_t=${LP.act===1?'向右':'向左'}$ → 奖励 $R_{t+1}=${LP.r.toFixed(2)}$ → 下一状态 $S_{t+1}=${LP.next}$。累计折扣回报 $G=${LP.ret.toFixed(3)}$。`;
+  if(window.MathJax)MathJax.typeset([log]);
+  lpRender();
+  const ana=$('loopAnalyze');
+  ana.innerHTML=`闭环解读：当前在第 <b>${LP.state}</b> 格，已走 <b>${LP.steps}</b> 步，累计折扣回报 <b>${LP.ret.toFixed(3)}</b>。每步奖励只有 $-0.02$，终点奖励 $+1$；若停在中途会一直被扣步罚，只有坚持走到终点才能拿到大奖励——这正是强化学习中“延迟奖励”与“长期回报”的直观含义。到达终点后可重置再来。`;
+}
+function lpStop(){if(LP.timer){clearInterval(LP.timer);LP.timer=null;$('loopAuto').textContent='自动走 20 步';}}
+$('loopStep').onclick=()=>{lpStop();lpStep();};
+$('loopAuto').onclick=()=>{
+  if(LP.timer){lpStop();return;}
+  $('loopAuto').textContent='暂停';
+  LP.timer=setInterval(()=>{if(LP.steps>=20||LP.state===LP.goal){lpStop();return;}lpStep();},260);
+};
+$('loopReset').onclick=()=>{lpStop();LP.state=LP.start;LP.steps=0;LP.ret=0;LP.act=null;LP.r=null;LP.next=null;lpRender();
+  $('loopLog').textContent='点击“执行一步”，观察闭环中的状态、动作、奖励依次出现。';
+  $('loopAnalyze').textContent='每一步的即时奖励很小（$-0.02$ 或终点 $+1$），长期回报 $G_t$ 是一串奖励按折扣累加；前面几步的损失可能是为了到达终点，这就是延迟奖励。';};
+lpRender();
+
+/* ===== 网页 / 幻灯片双模式 ===== */
+(function(){
+  const slides=Array.from(document.querySelectorAll('main section'));
+  const countEl=$('slideCount'), titleEl=$('slideTitle'), toggle=$('modeToggle');
+  const BLOCK='h2,h3,p,ul,ol,table,svg,.note,.formula,.card,.grid,.kv,details,.demo-head,.controls,.arm,.analysis,pre,canvas,.gen-output,.param-row,.stat,.gridworld,.chain';
+  let cur=0, steps=[], stepIdx=0, on=false;
+
+  function collect(sec){
+    const out=[];
+    const push=el=>{ if(el && el.nodeType===1 && !out.includes(el)) out.push(el); };
+    Array.from(sec.children).forEach(child=>{
+      if(child.matches('.grid')){ Array.from(child.children).forEach(push); }
+      else push(child);
+    });
+    return out.filter(el=>el.tagName==='SVG' || el.offsetHeight>0);
+  }
+
+  function markSteps(){
+    steps=slides.map(sec=>collect(sec));
+    steps.forEach(list=>list.forEach(el=>el.classList.add('s-step')));
+  }
+
+  function renderSlide(i){
+    cur=i;
+    slides.forEach((s,k)=>s.classList.toggle('slide-active',k===i));
+    const list=steps[i];
+    list.forEach((el,k)=>el.classList.toggle('s-on',k===0));
+    stepIdx=list.length?1:0;
+    countEl.textContent=`${i+1} / ${slides.length}`;
+    const h=slides[i].querySelector('h2');
+    titleEl.textContent=h?h.textContent.trim():'幻灯片';
+    slides[i].scrollTop=0;
+  }
+
+  function next(){
+    if(!on)return;
+    const list=steps[cur];
+    if(stepIdx<list.length){ list[stepIdx].classList.add('s-on'); stepIdx++; }
+    else if(cur<slides.length-1){ renderSlide(cur+1); }
+  }
+  function prev(){
+    if(!on)return;
+    const list=steps[cur];
+    if(stepIdx>1){ stepIdx--; list[stepIdx].classList.remove('s-on'); }
+    else if(cur>0){
+      renderSlide(cur-1);
+      const pl=steps[cur];
+      pl.forEach(el=>el.classList.add('s-on'));
+      stepIdx=pl.length;
+    }
+  }
+
+  function enter(){
+    on=true; document.body.classList.add('slide-mode');
+    toggle.textContent='返回网页模式';
+    renderSlide(0);
+  }
+  function exit(){
+    on=false; document.body.classList.remove('slide-mode');
+    toggle.textContent='幻灯片模式';
+    slides.forEach(s=>s.classList.remove('slide-active'));
+    document.querySelectorAll('.s-on').forEach(el=>el.classList.remove('s-on'));
+  }
+
+  markSteps();
+  toggle.onclick=()=>on?exit():enter();
+  $('slideExit').onclick=exit;
+  $('slideNext').onclick=next;
+  $('slidePrev').onclick=prev;
+
+  document.addEventListener('keydown',e=>{
+    if(!on)return;
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+    else if(e.key==='Escape'){exit();}
+  });
+
+  document.addEventListener('click',e=>{
+    if(!on)return;
+    if(e.target.closest('button,input,a,select,label,canvas,details,summary,.arm,.controls,.kv,.slide-bar,.slide-foot'))return;
+    next();
+  });
+})();
+</script>
+</body>
+</html>
