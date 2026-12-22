@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第四讲 · 部分可观测决策与 POMDP | 人工智能数学方法（第三季）</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;700&display=swap">
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root{
+    --bg:#f5f9fc; --card:#ffffff; --ink:#1e2f3d; --sub:#51647a;
+    --primary:#2563a8; --primary-soft:#e6f0f9; --accent:#2c8a8a; --accent-soft:#e4f3f2;
+    --hl:#fff2bf; --hl-ink:#8a5a00; --line:#dbe7f0;
+    --shadow:0 6px 22px rgba(37,99,168,.10); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background-color:var(--bg);background-image:radial-gradient(circle at 1.5px 1.5px, rgba(37,99,168,.10) 1.4px, transparent 1.5px),linear-gradient(rgba(44,138,138,.045) 1px, transparent 1px),linear-gradient(90deg, rgba(44,138,138,.045) 1px, transparent 1px);background-size:34px 34px,34px 34px,34px 34px;color:var(--ink);font-size:19px;line-height:1.9;-webkit-text-size-adjust:100%;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px;}
+  header.hero{background:radial-gradient(circle at 2px 2px, rgba(255,255,255,.13) 2px, transparent 2.6px),linear-gradient(135deg,#2563a8 0%,#2c8a8a 100%);background-size:46px 46px,cover;color:#fff;padding:46px 0 38px;}
+  header.hero .kicker{font-size:16px;letter-spacing:3px;opacity:.85;margin-bottom:10px;}
+  header.hero h1{font-size:clamp(26px,4.5vw,38px);font-weight:900;letter-spacing:1px;}
+  header.hero p{margin-top:12px;font-size:clamp(15px,2.2vw,18px);opacity:.92;max-width:760px;}
+  .back-home{display:inline-flex;align-items:center;gap:8px;margin-top:20px;text-decoration:none;color:#fff;border:1px solid rgba(255,255,255,.5);padding:9px 18px;border-radius:999px;font-size:15px;}
+  .back-home:hover{background:rgba(255,255,255,.12);}
+  nav.toc{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+  nav.toc .wrap{display:flex;gap:6px;padding-top:10px;padding-bottom:10px;}
+  nav.toc a{display:inline-block;color:var(--primary);text-decoration:none;font-size:15px;padding:7px 13px;border-radius:20px;flex:0 0 auto;}
+  nav.toc a:hover{background:var(--primary-soft);}
+  section{padding:38px 0 8px;}
+  h2{font-size:clamp(24px,3.4vw,32px);font-weight:900;color:var(--primary);margin-bottom:16px;padding-left:14px;border-left:5px solid var(--accent);}
+  h3{font-size:21px;font-weight:700;color:var(--ink);margin:22px 0 10px;}
+  p{margin:10px 0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin:18px 0;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px;}
+  .hl{background:var(--hl);color:var(--hl-ink);font-weight:700;padding:1px 6px;border-radius:5px;}
+  .term{color:var(--primary);font-weight:700;}
+  .note{background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17.5px;}
+  .formula{background:#fbfdff;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;margin:14px 0;overflow-x:auto;}
+  ul,ol{padding-left:24px;margin:10px 0;}
+  li{margin:7px 0;}
+  code{background:var(--primary-soft);color:var(--primary);padding:1px 6px;border-radius:5px;font-size:15px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre{background:#1f3346;color:#eaf3fb;border-radius:12px;padding:16px;overflow-x:auto;font-size:14.5px;line-height:1.7;margin:12px 0;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+  pre code{background:transparent;color:inherit;padding:0;}
+  table.data{border-collapse:collapse;width:100%;margin:12px 0;font-size:17px;}
+  table.data th,table.data td{border:1px solid var(--line);padding:9px 12px;text-align:left;}
+  table.data th{background:var(--primary-soft);color:var(--primary);}
+  .demo-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;}
+  .demo-head h3{margin:0;}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:15px;font-weight:700;padding:3px 10px;border-radius:12px;}
+  button.btn{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:18px;font-weight:600;cursor:pointer;font-family:inherit;}
+  button.btn.secondary{background:var(--accent);}
+  button.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  button.btn.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
+  button.btn:active{transform:scale(.97);}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;}
+  .stat{font-size:17.5px;color:var(--sub);}
+  .stat b{color:var(--ink);}
+  table.matrix{border-collapse:collapse;margin:10px 0;}
+  table.matrix td{padding:6px 8px;text-align:center;}
+  table.matrix th{font-size:14px;color:var(--sub);padding:4px;}
+  table.matrix input{width:70px;padding:7px;border:1px solid var(--line);border-radius:8px;font-size:16px;text-align:center;font-family:inherit;}
+  .obs-chip{display:inline-block;padding:4px 12px;border-radius:14px;background:var(--primary-soft);color:var(--primary);font-size:15px;margin:2px;}
+  .obs-chip.active{background:var(--primary);color:#fff;}
+  .freq-row{display:flex;align-items:center;gap:10px;margin:8px 0;}
+  .freq-row .label{width:70px;font-size:15px;}
+  .freq-row .label.wide{width:104px;white-space:nowrap;}
+  .freq-bar-bg{flex:1;background:#eef4f9;border-radius:8px;height:22px;overflow:hidden;}
+  .freq-bar{height:100%;border-radius:8px;transition:width .3s;}
+  .freq-row .val{width:150px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;}
+  .ro-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:520px;margin:0 auto;}
+  .ro-cell{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;background:#f2f7fb;}
+  .ro-cell .color{font-weight:700;font-size:16px;}
+  .ro-cell .bar-bg{height:14px;background:#e6eef5;border-radius:7px;margin:6px 0;overflow:hidden;}
+  .ro-cell .bar{height:100%;background:var(--accent);border-radius:7px;transition:width .3s;}
+  .ro-cell .p{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub);}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:14px;}
+  .kv .box{background:#f6f8f7;border-radius:12px;padding:16px;}
+  .kv .box b{display:block;color:var(--primary);margin-bottom:4px;}
+  details{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fbfdff;}
+  summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--accent);list-style:none;}
+  summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  details[open] summary{border-bottom:1px solid var(--line);}
+  details .solution{padding:12px 16px;}
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .65s ease,transform .65s ease;}
+  .reveal.visible{opacity:1;transform:none;}
+  footer{padding:30px 0 50px;color:var(--sub);font-size:15px;text-align:center;}
+  .analysis{background:#f0fdf4;border-left:4px solid #22a06b;border-radius:10px;padding:14px 16px;margin:14px 0;font-size:17px;color:#1f3d2e;}
+  .analysis b{color:#157347;}
+  .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:12px 0;font-size:17px;}
+  .param-row label{color:var(--sub);font-weight:600;}
+  .param-row input[type=number]{width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:17px;text-align:center;font-family:inherit;}
+  .param-row .rv{font-variant-numeric:tabular-nums;font-weight:700;color:var(--primary);min-width:48px;}
+  /* ===== 网页 / 幻灯片双模式 ===== */
+  .mode-toggle{margin-left:auto;background:#fff;color:var(--primary);border:1.5px solid var(--primary);border-radius:20px;padding:7px 15px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;flex:0 0 auto;}
+  .mode-toggle:hover{background:var(--primary-soft);}
+  .slide-bar{position:fixed;top:0;left:0;right:0;z-index:90;display:none;align-items:center;gap:clamp(6px,1vw,12px);padding:clamp(5px,.85vh,10px) clamp(10px,1.6vw,22px);background:rgba(37,99,168,.96);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);}
+  .slide-bar .slide-title{font-size:clamp(17px,calc(.62vh + 1.28vw),30px);font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .slide-bar .slide-count{font-size:clamp(11px,calc(.35vh + .85vw),18px);font-variant-numeric:tabular-nums;opacity:.9;white-space:nowrap;}
+  .slide-bar button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:clamp(4px,.7vh,8px) clamp(7px,1vw,15px);font-size:clamp(11px,calc(.3vh + .8vw),16px);cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .slide-bar button:hover{background:rgba(255,255,255,.25);}
+  .slide-foot{position:fixed;bottom:0;left:0;right:0;z-index:90;display:none;justify-content:center;align-items:center;flex-wrap:wrap;gap:clamp(6px,.9vw,14px);padding:clamp(6px,.9vh,12px) clamp(10px,1.6vw,22px);background:rgba(255,255,255,.96);border-top:1px solid var(--line);}
+  .slide-foot button{background:var(--primary);color:#fff;border:none;border-radius:9px;padding:clamp(5px,.85vh,10px) clamp(8px,1.2vw,19px);font-size:clamp(11px,calc(.3vh + .8vw),17px);cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .slide-foot button.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+  .slide-foot label.ctl{font-size:clamp(10px,calc(.25vh + .7vw),15px)!important;gap:4px;white-space:nowrap;}
+  .slide-foot input[type=number]{width:clamp(44px,4.4vw,72px)!important;padding:3px 5px!important;font-size:clamp(10px,calc(.25vh + .7vw),15px)!important;}
+  body.slide-mode{overflow:hidden;background:#eef4f9;--sbar:58px;--sfoot:80px;}
+  body.slide-mode header.hero,body.slide-mode nav.toc,body.slide-mode footer{display:none!important;}
+  body.slide-mode main.wrap{max-width:none;padding:0;}
+  body.slide-mode section>h2{display:none;}
+  body.slide-mode .reveal{opacity:1!important;transform:none!important;}
+  body.slide-mode{font-size:clamp(16px,calc(1.1vh + .8vw),28px);}
+  body.slide-mode h3{font-size:clamp(19px,calc(1.3vh + 1vw),36px);line-height:1.38;}
+  body.slide-mode h2{font-size:clamp(20px,calc(1.45vh + 1.1vw),40px);}
+  body.slide-mode p,body.slide-mode li{font-size:clamp(16px,calc(1.05vh + .78vw),26px);line-height:1.72;}
+  body.slide-mode table.data{font-size:clamp(14px,calc(.9vh + .66vw),24px);}
+  body.slide-mode .note,body.slide-mode .formula,body.slide-mode .analysis{font-size:clamp(15px,calc(1vh + .72vw),24px);}
+  body.slide-mode .formula{padding:14px 18px;margin:12px 0;}
+  body.slide-mode .formula mjx-container[display="true"]{font-size:.94em!important;}
+  body.slide-mode mjx-container[display="true"]{font-size:.96em!important;}
+  body.slide-mode .controls,body.slide-mode .param-row,body.slide-mode .stat,body.slide-mode .kv{font-size:clamp(13px,calc(.85vh + .6vw),21px);}
+  body.slide-mode .p-step{opacity:0;visibility:hidden;transform:translateY(14px);}
+  body.slide-mode .p-step.p-on{opacity:1;visibility:visible;transform:none;}
+  body.slide-mode *,body.slide-mode *::before,body.slide-mode *::after{transition:none!important;}
+  body.slide-mode .ppt-unit{display:none!important;}
+  body.slide-mode .ppt-wrap{display:contents!important;}
+  body.slide-mode .ppt-hide{display:none!important;}
+  body.slide-mode .ppt-on{overflow-anchor:none;display:block!important;position:fixed;inset:0;overflow-y:auto;overflow-x:auto;padding:calc(var(--sbar) + 2.4vh) clamp(12px,3.2vw,5vw) calc(var(--sfoot) + 3.2vh);background:#eef4f9;z-index:80;text-align:center;-webkit-overflow-scrolling:touch;}
+  body.slide-mode .ppt-on>*{max-width:min(1080px,94vw);margin-left:auto;margin-right:auto;}
+  body.slide-mode .ppt-on>.kv,body.slide-mode .ppt-on>.controls,body.slide-mode .ppt-on>.param-row{max-width:min(1080px,94vw);}
+  body.slide-mode .ppt-on h2,body.slide-mode .ppt-on h3,body.slide-mode .ppt-on p,body.slide-mode .ppt-on .note,body.slide-mode .ppt-on .analysis,body.slide-mode .ppt-on .formula,body.slide-mode .ppt-on .demo-head{text-align:center;}
+  body.slide-mode .ppt-on ul,body.slide-mode .ppt-on ol{display:inline-block;text-align:left;max-width:100%;margin-left:auto;margin-right:auto;}
+  body.slide-mode .ppt-on li{text-align:left;}
+  body.slide-mode .ppt-on table.data{margin-left:auto;margin-right:auto;text-align:left;max-width:100%;}
+  .tw{max-width:100%;overflow-x:auto;}
+  body.slide-mode .tw{max-width:min(1080px,94vw);margin-left:auto;margin-right:auto;}
+  body.slide-mode .ppt-on pre{text-align:left;max-width:100%;overflow-x:auto;white-space:pre;}
+  body.slide-mode .ppt-on table.data td,body.slide-mode .ppt-on table.data th{white-space:normal;}
+  body.slide-mode .ppt-on .kv .box{text-align:center;}
+  body.slide-mode .ppt-on canvas,body.slide-mode .ppt-on svg{max-width:100%;height:auto;}
+  body.slide-mode .ppt-on mjx-container[display="true"]{max-width:100%;}
+  body.slide-mode .ppt-on mjx-container{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+  body.slide-mode .ppt-on mjx-container[display="true"]{display:block;}
+  body.slide-mode .ppt-on details>summary{display:none;}
+  body.slide-mode .ppt-on details p,body.slide-mode .ppt-on details li{text-align:left;}
+  .doc-scene{background:#f4f9fd;border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0;}
+  .doc-scene svg{display:block;width:100%;height:auto;}
+  .doc-scene .scene-tip{display:none;font-size:13px;color:#6b7f93;text-align:center;margin-top:6px;}
+  @media (max-width:640px){
+    .doc-scene{overflow-x:auto;}
+    .doc-scene svg{min-width:680px;}
+    .doc-scene .scene-tip{display:block;}
+  }
+  .ui-group{display:block;margin:6px 0;}
+  .ui-group .freq-row{margin:4px 0;}
+  body.slide-mode .flow-chunk{display:flex;flex-direction:column;align-items:stretch;gap:8px;}
+  body.slide-measure .card,body.slide-measure .note,body.slide-measure .formula,
+  body.slide-mode .ppt-on .analysis{text-align:left;}
+  body.slide-measure .flow,body.slide-measure .analysis{max-width:min(1080px,94vw);margin-left:auto;margin-right:auto;}
+  /* 窄屏：长行内公式与英文串允许换行，避免整页被撑宽 */
+  main p,main li,main td,main th{overflow-wrap:anywhere;}
+  main mjx-container{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+  /* 屏幕阅读器辅助公式移出可视区，避免其宽度造成短符号误触发横向滚动条 */
+  mjx-assistive-mml{left:-9999px!important;top:0!important;}
+  main mjx-container[display="true"]{display:block!important;max-width:100%;}
+  details.adv{margin:12px 0;background:#f7fafd;border:1px solid var(--line);border-radius:12px;padding:8px 14px;}
+  details.adv>summary{cursor:pointer;font-weight:600;color:var(--primary);font-size:.95em;}
+  details.adv .param-row{margin-top:10px;}
+  @media (max-width:560px){
+    .param-row label{flex:1 1 45%;display:flex;justify-content:space-between;align-items:center;gap:6px;}
+    .param-row input[type=number]{width:62px;}
+  }
+  .slide-only{display:none;}
+  #slideMore{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sfoot) + 6px);z-index:95;display:none;background:rgba(37,99,168,.88);color:#fff;border-radius:999px;padding:5px 14px;font-size:clamp(11px,.85vw,15px);pointer-events:none;}
+  body.slide-mode.has-more #slideMore{display:block;}
+  body.slide-mode .slide-only{display:block;}
+  body.slide-mode .sol-page{background:#f6faf7;border-left:4px solid var(--accent);border-radius:12px;padding:16px 20px;text-align:left;}
+  body.slide-mode .sol-page p,body.slide-mode .sol-page li{text-align:left;}
+  body.slide-mode .sol-head{font-weight:700;color:var(--accent);}
+  body.slide-mode .card:not(.ppt-on){padding:24px 26px;}
+  body.slide-mode .slide-bar,body.slide-mode .slide-foot{display:flex;}
+  /* 关系框图 */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:10px;margin:16px 0;}
+  .flow .fbox{flex:1 1 200px;min-width:180px;background:#f6f9fc;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;text-align:center;}
+  .flow .fbox b{display:block;color:var(--primary);font-size:19px;margin-bottom:6px;}
+  .flow .fbox span{display:block;font-size:16px;color:var(--sub);line-height:1.6;}
+  .flow .farrow{align-self:center;color:var(--accent);font-weight:700;font-size:16px;padding:0 2px;}
+  @media (max-width:700px){ .flow{flex-direction:column;} .flow .farrow{transform:rotate(90deg);} }
+  @media (max-width:440px){
+    body.slide-mode .ppt-on .analysis{font-size:15px;line-height:1.6;}
+  }
+  @media (max-width:640px){
+    body.slide-mode .flow .fbox{padding:10px 12px;min-width:0;}
+    body.slide-mode .flow .fbox b{font-size:17px;margin-bottom:4px;}
+    body.slide-mode .flow .fbox span{font-size:14.5px;line-height:1.5;}
+  }
+  @media (max-width:420px){
+    body.slide-mode .slide-bar .slide-title{font-size:12.5px;}
+    body.slide-mode .slide-bar button{font-size:10px;padding:3px 6px;}
+    body.slide-mode .slide-foot button{font-size:10.5px;padding:4px 6px;}
+    body.slide-mode .slide-foot label.ctl{font-size:9.5px!important;}
+    body.slide-mode .slide-foot input[type=number]{width:32px!important;}
+  }
+  @media (max-width:620px){
+    body.slide-mode .ppt-on mjx-container[display="true"]{font-size:.8em!important;}
+    body.slide-mode .ppt-on p{overflow-wrap:anywhere;}
+    body.slide-mode .slide-bar{gap:6px;padding:5px 8px;}
+    body.slide-mode .slide-bar .slide-title{font-size:14px;}
+    body.slide-mode .slide-bar .slide-count{font-size:11.5px;}
+    body.slide-mode .slide-bar button{font-size:11px;padding:4px 7px;border-radius:7px;}
+    body.slide-mode .slide-foot{gap:5px;padding:6px 6px;}
+    body.slide-mode .slide-foot button{font-size:11.5px;padding:5px 8px;border-radius:7px;}
+    body.slide-mode .slide-foot label.ctl{font-size:10.5px!important;}
+    body.slide-mode .slide-foot input[type=number]{width:38px!important;padding:2px 4px!important;}
+    body.slide-mode .ppt-on{padding-left:3vw;padding-right:3vw;}
+    body.slide-mode .ppt-on table.data{font-size:13.5px!important;}
+    body.slide-mode .ppt-on table.data td,body.slide-mode .ppt-on table.data th{padding:6px 7px!important;}
+  }
+  @media (max-width:640px){
+    body{font-size:17px;}
+    .card{padding:16px;}
+    header.hero{padding:34px 0 28px;}
+    table.data{font-size:14px;}
+    .freq-row .val{width:120px;font-size:13px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">硕士生课程 · 人工智能数学方法（第三季） · 智能体决策专题 · 第四讲</div>
+    <h1>部分可观测决策与 POMDP</h1>
+    <p>真实智能体往往只能获得带噪、不完全的观测。本讲先以隐马尔可夫模型（HMM）建立观测与推断的概率基础，再引入信念状态与贝叶斯更新，把决策建立在对隐藏状态的概率推断之上，讨论信念 MDP 的求解难度与近似方法。</p>
+    <a class="back-home" href="人工智能数学方法.html">← 返回课程首页</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#sec-review">上一讲回顾</a>
+    <a href="#sec-intro">课程导入</a>
+    <a href="#sec-symbols">符号说明</a>
+    <a href="#sec-math">数学原理</a>
+    <a href="#sec-cases">经典案例</a>
+    <a href="#sec-algo">核心算法</a>
+    <a href="#sec-flow">决策流程</a>
+    <a href="#sec-demo1">演示·HMM前向</a>
+    <a href="#sec-demo2">演示·Viterbi</a>
+    <a href="#sec-demo3">演示·机器人定位</a>
+    <a href="#sec-demo4">演示·信念更新</a>
+    <a href="#sec-demo5">例子·问诊更新</a>
+    <a href="#sec-demo6">应用·意图跟踪</a>
+    <a href="#sec-ai">应用·库存预警</a>
+    <a href="#sec-app">真实应用</a>
+    <a href="#sec-ai">AI 应用</a>
+    <a href="#sec-exercise">课堂练习</a>
+    <button class="mode-toggle" id="modeToggle" title="切换为逐页点击的幻灯片演示">幻灯片模式</button>
+  </div>
+</nav>
+
+<div class="slide-bar" id="slideBar">
+  <span class="slide-title" id="slideTitle">幻灯片演示</span>
+  <span class="slide-count" id="slideCount"></span>
+  <button id="slideExit">退出幻灯片 ✕</button>
+</div>
+<div class="slide-foot" id="slideFoot">
+  <button id="slidePrev" class="ghost">← 上一步</button>
+  <button id="slideNext">下一步 →</button>
+  <button id="slideAuto" class="ghost">自动播放 ▶</button>
+  <label class="ctl" style="color:var(--sub);font-size:15px;">间隔 <input type="number" id="slideDelay" class="inp" style="width:72px;padding:7px 9px;" value="1.8" min="0.5" step="0.2"> 秒</label>
+  <label class="ctl" style="color:var(--sub);font-size:15px;">跳至 <input type="number" id="slideJump" class="inp" style="width:72px;padding:7px 9px;" min="1" step="1"> 页</label>
+  <button id="slideGo" class="ghost">跳转</button>
+</div>
+<div id="slideMore">本页内容较长，可上下滑动查看</div>
+
+
+<main class="wrap">
+
+<!-- 0. 上一讲回顾 -->
+<section id="sec-review">
+  <h2 class="reveal">回顾：从 MDP、Q-learning 走到 POMDP（承上启下）</h2>
+  <div class="card reveal">
+    <h3>复习 1：第三讲讲过的三件事</h3>
+    <ol>
+      <li><b>MDP 五要素</b> $\langle \mathcal S,\mathcal A,P,R,\gamma\rangle$：状态、动作、转移概率、奖励、折扣；智能体每一步能<b>直接看到</b>自己处在哪个状态。</li>
+      <li><b>价值与最优策略</b>：$Q^{*}(s,a)=\mathbb E[\,R_{t+1}+\gamma\max_{a'}Q^{*}(S_{t+1},a')\mid S_t=s,A_t=a\,]$，策略由 $\arg\max_a Q(s,a)$ 给出。</li>
+      <li><b>Q-learning 的更新</b>：$Q(s,a)\leftarrow Q(s,a)+\alpha\big[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\big]$，无模型、靠与环境交互的样本把 Q 表逐格修正。</li>
+    </ol>
+    <div class="note">上一讲的全部推导都有一个共同前提：<span class="hl">$s$ 是看得见的</span>。Q 表的每一行对应一个真实状态，$\max_{a'}Q(s',a')$ 也要求知道真实落到了哪个 $s'$。一旦这个前提被打破，整套算法就要改结构。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>复习 2：关系框图——从「看得见」到「只能推断」</h3>
+    <div class="flow">
+      <div class="fbox"><b>MDP</b><span>状态 $s$ 完全可观测</span><span>直接学 $Q(s,a)$</span></div>
+      <div class="farrow">观测被遮挡 / 带噪 ➜</div>
+      <div class="fbox"><b>POMDP</b><span>只看得到观测 $o$</span><span>维护信念 $b(s)=P(s\mid o_{1:t})$</span></div>
+      <div class="farrow">把信念当作状态 ➜</div>
+      <div class="fbox"><b>信念 MDP</b><span>在信念空间上做 MDP</span><span>连续高维，需要近似求解</span></div>
+    </div>
+    <p>读图三条要点：① <b>状态没变少，只是看不见了</b>——$\mathcal S$ 仍然是原来的状态集，只是智能体拿不到它；② <b>加了一层观测</b>——新增观测集 $\Omega$ 与观测函数 $Z(o\mid s',a)$，这一步把 MDP 升级成 POMDP；③ <b>决策变量换了</b>——从“在状态上选动作”变成“在信念上选动作”，于是 Q 表要写成 $Q(b,a)$，状态空间从有限个点变成概率单纯形。</p>
+    <div class="note">可以这样记：<span class="term">第三讲学的是“知道自己在哪时怎么选”</span>，<span class="term">第四讲学的是“不确定自己在哪时怎么选”</span>。前者是后者的特例（观测恰好等于状态、$Z$ 为确定性时，POMDP 退化为 MDP）。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>复习 3：三个概念在两种框架下的对应</h3>
+    <table class="data">
+      <tr><th>环节</th><th>MDP（第三讲）</th><th>POMDP（本讲）</th></tr>
+      <tr><td>智能体看到什么</td><td>真实状态 $s$</td><td>带噪观测 $o$（状态被隐藏）</td></tr>
+      <tr><td>决策依据</td><td>$Q(s,a)$ 表</td><td>信念 $b$ 上的价值 $V(b)$、$Q(b,a)$</td></tr>
+      <tr><td>如何“估计”</td><td>不需要估计，$s$ 直接可读</td><td>贝叶斯滤波 / 前向算法更新 $b$</td></tr>
+      <tr><td>每步先做什么</td><td>读 $s$ → 选 $a$</td><td>更新 $b$ → 在 $b$ 上选 $a$</td></tr>
+      <tr><td>典型算法</td><td>Q-learning、SARSA、动态规划</td><td>前向算法、Viterbi、粒子滤波、点基 / QMDP 近似</td></tr>
+    </table>
+    <p>接下来本讲就按这个顺序展开：先用 <b>HMM</b> 解决“怎么从观测反推状态”，再把推断结果压成 <b>信念</b>，最后讨论在信念上怎么决策。</p>
+  </div>
+</section>
+
+<!-- 1. 导入 -->
+<section id="sec-intro">
+  <h2 class="reveal">一、课程导入：看不见完整状态时如何决策</h2>
+  <div class="card reveal">
+    <h3>例子 1：医生根据症状判断病情</h3>
+    <p>真实病情（隐状态）无法直接看到，医生只能观察到体温、化验指标等<span class="term">带噪观测</span>。每获得一项检查结果，就更新一次对各种病情可能性的判断，再据此选择治疗方案。决策依据不是某个确定状态，而是一组状态概率。</p>
+  </div>
+  <div class="card reveal">
+    <h3>例子 2：机器人在走廊里估算自身位置</h3>
+    <p>机器人不知道自己确切在哪一格，只能通过里程计（带噪声的运动）与传感器读数（带噪声的观测）不断修正位置置信度。运动后先预测位置分布，看到路标后再用观测修正——这正是滤波与信念更新的微型版本。</p>
+    <div class="note">前三讲假设智能体可直接观察真实状态；本讲面对<span class="hl">部分可观测</span>情形：状态隐藏，决策建立在信念（状态概率分布）之上。</div>
+  </div>
+</section>
+
+<!-- 2. 符号 -->
+<section id="sec-symbols">
+  <h2 class="reveal">二、符号说明（先读这张表）</h2>
+  <div class="card reveal">
+    <table class="data">
+      <tr><th>符号</th><th>中文含义</th><th>英文 / 说明</th></tr>
+      <tr><td>$A$</td><td>HMM 隐状态转移矩阵</td><td>state transition matrix</td></tr>
+      <tr><td>$B$</td><td>HMM 发射（观测）矩阵</td><td>emission matrix</td></tr>
+      <tr><td>$\pi$</td><td>初始状态分布</td><td>initial distribution</td></tr>
+      <tr><td>$O=(o_1,\dots,o_T)$</td><td>观测序列</td><td>observation sequence</td></tr>
+      <tr><td>$\alpha_t(i)$</td><td>前向概率：到 $t$ 步处于状态 $i$ 的联合概率</td><td>forward probability</td></tr>
+      <tr><td>$\delta_t(i)$</td><td>Viterbi 局部最大概率</td><td>Viterbi variable</td></tr>
+      <tr><td>$\psi_t(i)$</td><td>回溯指针：$\delta_t(i)$ 来自上一步哪个状态</td><td>backpointer</td></tr>
+      <tr><td>$Z(o\mid s',a)$</td><td>观测函数：新状态 $s'$ 下得到观测 $o$ 的概率</td><td>observation function</td></tr>
+      <tr><td>$b(s)$</td><td>信念状态：当前处于状态 $s$ 的概率</td><td>belief state</td></tr>
+      <tr><td>$\tilde b(s')$</td><td>预测步后的先验信念</td><td>predicted belief</td></tr>
+    </table>
+  </div>
+
+  <div class="card reveal">
+    <h3>英文缩写对照（读文献时先认这几个）</h3>
+    <div class="tw"><table class="data">
+      <tr><th>缩写</th><th>英文全称</th><th>中文</th><th>一句话含义</th></tr>
+      <tr><td>MDP</td><td>Markov Decision Process</td><td>马尔可夫决策过程</td><td>状态完全可观测的序贯决策模型</td></tr>
+      <tr><td>POMDP</td><td>Partially Observable MDP</td><td>部分可观测马尔可夫决策过程</td><td>状态看不见，只能看到带噪观测</td></tr>
+      <tr><td>HMM</td><td>Hidden Markov Model</td><td>隐马尔可夫模型</td><td>用观测序列反推隐藏状态序列的概率模型</td></tr>
+      <tr><td>KF</td><td>Kalman Filter</td><td>卡尔曼滤波</td><td>线性高斯假设下的连续状态贝叶斯滤波</td></tr>
+      <tr><td>PF</td><td>Particle Filter</td><td>粒子滤波</td><td>用带权样本近似任意信念分布</td></tr>
+      <tr><td>PBVI</td><td>Point-Based Value Iteration</td><td>点基值迭代</td><td>只在有代表性的信念点上做备份，近似 $V(b)$</td></tr>
+      <tr><td>QMDP</td><td>Q-value MDP</td><td>QMDP 近似</td><td>假设观测后不确定性会消失，用 MDP 的 Q 值近似</td></tr>
+      <tr><td>RL</td><td>Reinforcement Learning</td><td>强化学习</td><td>无模型、靠交互样本改进策略（第三讲主线）</td></tr>
+      <tr><td>RAG</td><td>Retrieval-Augmented Generation</td><td>检索增强生成</td><td>LLM 先检索资料再作答，可视为带观测的决策</td></tr>
+    </table></div>
+    <div class="note">读论文时的常见写法：$\Omega$ 是观测集合、$Z(o\mid s',a)$ 或 $O(o\mid s',a)$ 是观测函数、$b_0$ 是初始信念、$\tau$ 表示一条信念轨迹 $\{b_0,b_1,\dots\}$。</div>
+  </div>
+</section>
+
+<!-- 3. 数学原理 -->
+<section id="sec-math">
+  <h2 class="reveal">三、数学原理</h2>
+
+  <div class="card reveal">
+    <h3>3.1 概念关系：链、HMM、MDP、POMDP</h3>
+    <ul>
+      <li><span class="term">马尔可夫链</span>：自发转移的随机过程；</li>
+      <li><span class="hl">隐马尔可夫模型（HMM）</span>：隐状态链满足马尔科夫性，每个隐状态按发射概率产生观测；</li>
+      <li><span class="term">MDP</span>：转移受动作控制，但状态可直接观测；</li>
+      <li><span class="hl">POMDP</span>：在 MDP 基础上状态不可直接观测，只能得到带噪观测。</li>
+    </ul>
+    <p>退化关系：观测无噪声时 POMDP 退化为 MDP；去掉动作控制则退化为 HMM。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.2 HMM 三个基本问题</h3>
+    <ol>
+      <li><span class="term">评估问题</span>：给定模型 $\lambda=(A,B,\pi)$，计算观测序列概率 $P(O\mid\lambda)$ —— 前向 / 后向算法；</li>
+      <li><span class="term">解码问题</span>：求最可能的隐状态序列 —— Viterbi 算法；</li>
+      <li><span class="term">学习问题</span>：从数据估计模型参数 —— Baum–Welch 算法（EM 的一种）。</li>
+    </ol>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.3 前向概率与前向算法</h3>
+    <p>定义前向概率 $\alpha_t(i)=P(o_1,\dots,o_t,q_t=i\mid\lambda)$，递推为：</p>
+    <div class="formula">$$\alpha_1(i)=\pi_i B_i(o_1)$$</div>
+    <div class="formula">$$\alpha_t(j)=B_j(o_t)\sum_i\alpha_{t-1}(i)a_{ij}$$</div>
+    <p>观测序列概率为 $P(O\mid\lambda)=\sum_i\alpha_T(i)$。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.4 Viterbi 解码</h3>
+    <p>每一步保留到达各隐状态的最大概率 $\delta_t(j)$，并用指针 $\psi_t(j)$ 记录来源：</p>
+    <div class="formula">$$\delta_t(j)=B_j(o_t)\max_i\big[\delta_{t-1}(i)a_{ij}\big],\qquad \psi_t(j)=\arg\max_i\delta_{t-1}(i)a_{ij}$$</div>
+    <p>最后从 $\delta_T$ 最大的状态出发，沿 $\psi$ 指针回溯，得到最可能的隐状态路径。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.5 POMDP 七元组与信念状态</h3>
+    <p>POMDP 在 MDP 基础上增加观测集与观测函数：</p>
+    <div class="formula">$$\mathcal{P}=\langle\mathcal{S},\mathcal{A},\mathcal{O},Z(o\mid s',a),T(s'\mid s,a),R(s,a),\gamma\rangle$$</div>
+    <p>由于真实状态不可获知，智能体维护关于状态的概率分布——<span class="hl-t">信念状态</span>：</p>
+    <div class="formula">$$b(s)=\Pr(S_t=s\mid O_{1:t},A_{0:t-1})$$</div>
+    <p>信念是历史观测与动作的充分统计量，有了信念便不必保留完整历史。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.6 信念更新：预测步与观测步</h3>
+    <p>执行动作 $a$ 后先做<span class="hl">预测步</span>：</p>
+    <div class="formula">$$\tilde b(s')=\sum_{s\in\mathcal{S}}T(s'\mid s,a)\,b(s)$$</div>
+    <p>获得观测 $o$ 后做<span class="hl">观测步</span>（贝叶斯修正并归一化）：</p>
+    <div class="formula">$$b'(s')=\frac{Z(o\mid s',a)\,\tilde b(s')}{\Pr(o\mid b,a)},\qquad \Pr(o\mid b,a)=\sum_{s'}Z(o\mid s',a)\,\tilde b(s')$$</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>3.7 信念 MDP 与求解难度</h3>
+    <p>把信念 $b$ 视为新状态，得到连续状态的<span class="hl-t">信念 MDP</span>，价值定义在信念单纯形上：</p>
+    <div class="formula">$$V(b)=\max_a\left[\sum_s b(s)R(s,a)+\gamma\sum_o\Pr(o\mid b,a)V(b')\right]$$</div>
+    <ul>
+      <li>有限状态 POMDP 的最优价值函数是<span class="hl">分段线性且凸（PWLC）</span>的；</li>
+      <li>信念空间随状态数指数增长，精确求解一般为 <span class="hl">PSPACE 难</span>；</li>
+      <li>近似途径：点值迭代（PBVI）、蒙特卡洛规划、在线重规划，以及用循环 / Transformer 网络压缩历史的深度方法。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4. 经典案例 -->
+<section id="sec-cases">
+  <h2 class="reveal">四、四个经典建模案例</h2>
+  <div class="grid">
+    <div class="card reveal"><h3>案例 1：由“是否带伞”推断天气</h3><p>隐状态为晴 / 雨，观测为带伞 / 不带伞，用前向算法计算观测序列概率，用 Viterbi 反推最可能天气路径。</p></div>
+    <div class="card reveal"><h3>案例 2：移动机器人定位</h3><p>位置不可精确获知，运动模型做预测、传感器读数做修正，信念分布随滤波不断收敛到真实位置附近。</p></div>
+    <div class="card reveal"><h3>案例 3：医疗诊断决策</h3><p>病理状态隐藏，检查结果是带噪观测；在病情信念上安排检查与治疗，平衡信息获取、疗效与成本。</p></div>
+    <div class="card reveal"><h3>案例 4：对话状态跟踪</h3><p>用户意图是隐状态，语音识别与文本是观测；系统维护意图信念并据此选择回复动作，是对话管理的常见建模方式。</p></div>
+    <div class="card reveal"><h3>案例 5：设备故障诊断</h3><p>机器真实状态（正常 / 磨损 / 故障）无法直接拆开查看，只能观测振动、温度、噪声等带噪指标。运维系统在状态信念上选择动作：继续运行、安排检查或停机维修；诊断过程就是不断用观测似然更新信念，再在“避免误停”与“防止带病运行”之间权衡，是 POMDP 在工业维护中的典型应用。</p></div>
+  </div>
+</section>
+
+<!-- 5. 核心算法 -->
+<section id="sec-algo">
+  <h2 class="reveal">五、具体算法</h2>
+  <div class="grid">
+    <div class="card reveal">
+      <h3>算法 1：前向算法（评估）</h3>
+      <ol>
+        <li>初始化 $\alpha_1(i)=\pi_i B_i(o_1)$；</li>
+        <li>递推 $\alpha_t(j)=B_j(o_t)\sum_i\alpha_{t-1}(i)a_{ij}$；</li>
+        <li>求和得 $P(O\mid\lambda)=\sum_i\alpha_T(i)$。</li>
+      </ol>
+    </div>
+    <div class="card reveal">
+      <h3>算法 2：Viterbi 解码</h3>
+      <ol>
+        <li>初始化 $\delta_1(i)=\pi_i B_i(o_1)$；</li>
+        <li>递推 $\delta_t(j)$ 并记录指针 $\psi_t(j)$；</li>
+        <li>从终点最大 $\delta_T$ 沿指针回溯最优路径。</li>
+      </ol>
+    </div>
+    <div class="card reveal">
+      <h3>算法 3：信念滤波更新</h3>
+      <ol>
+        <li>预测：$\tilde b(s')=\sum_s T(s'\mid s,a)b(s)$；</li>
+        <li>观测：$b'(s')\propto Z(o\mid s',a)\tilde b(s')$；</li>
+        <li>归一化后作为下一步信念。</li>
+      </ol>
+    </div>
+    <div class="card reveal">
+      <h3>算法 4：近似求解（概览）</h3>
+      <p>信念空间过大时，用点值迭代在代表性信念点上维护价值片段，或用蒙特卡洛在线规划采样候选动作；深度方法则用循环网络把历史压缩为隐状态。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5.5 POMDP 端到端决策流程 -->
+<section id="sec-flow">
+  <h2 class="reveal">五（续）、POMDP 端到端决策流程：背景 · 观测 · 信念更新 · 奖励 · 决策</h2>
+
+  <div class="card reveal">
+    <h3>背景：为什么 MDP 不能直接套用</h3>
+    <p>第三讲的 MDP 有一个前提：智能体每一步都能<b>直接读到真实状态</b>，Q 表按真实状态逐格更新。部分可观场景把这个前提打破了——真实状态被隐藏，智能体只能收到带噪、不完全的观测。</p>
+    <ul>
+      <li>隐藏状态 $s\in\mathcal S$ 不可直接测量，例如病情、设备内部故障、用户真实意图；</li>
+      <li>可拿到的是观测 $o\in\mathcal O$，观测是状态与动作的带噪函数，而不是状态本身；</li>
+      <li>因此不能在“真实状态”上直接选动作，必须先把历史观测与动作压缩成一个<b>信念分布</b> $b$，再在信念上做决策。</li>
+    </ul>
+    <div class="note">一句话概括：MDP 在“状态”上决策，POMDP 在“对状态的信念”上决策；信念由贝叶斯滤波持续维护。</div>
+  </div>
+
+  <div class="card reveal">
+    <h3>1. 建模：POMDP 七元组</h3>
+    <p>把环境描述为状态、动作、观测与三组模型：</p>
+    <div class="formula">$$\mathcal{P}=\langle\mathcal{S},\mathcal{A},\mathcal{O},Z(o\mid s',a),T(s'\mid s,a),R(s,a),\gamma\rangle$$</div>
+    <ul>
+      <li>$\mathcal S$ 隐藏状态集，$\mathcal A$ 动作集，$\mathcal O$ 观测集；</li>
+      <li>转移模型 $T(s'\mid s,a)=\Pr(S_{t+1}=s'\mid S_t=s,A_t=a)$；</li>
+      <li>观测模型 $Z(o\mid s',a)=\Pr(O_t=o\mid S_{t+1}=s',A_t=a)$；</li>
+      <li>奖励函数 $R(s,a)$ 与折扣因子 $\gamma\in[0,1)$。</li>
+    </ul>
+  </div>
+
+  <div class="card reveal">
+    <h3>2. 观测：从隐藏状态到带噪信号</h3>
+    <p>环境从真实状态 $s'$ 出发，按观测模型产生一条信号 $o$：</p>
+    <div class="formula">$$o\sim Z(\cdot\mid s',a),\qquad \Pr(o\mid s',a)=Z(o\mid s',a)$$</div>
+    <p>观测往往<b>不唯一指向某一状态</b>：同一个症状可能对应多种疾病，同一句关键词可能出自订票或退票。观测越有区分力，更新后的信念越集中；观测与各状态“同样吻合”时，信念几乎不变。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>3. 信念更新：预测步 + 观测步</h3>
+    <p>信念 $b(s)=\Pr(S_t=s\mid O_{1:t},A_{0:t-1})$ 是历史的充分统计量。动作执行后先预测，再用观测修正：</p>
+    <p><b>预测步</b>（动作带来的状态转移，尚未看观测）：</p>
+    <div class="formula">$$\tilde b(s')=\sum_{s\in\mathcal{S}}T(s'\mid s,a)\,b(s)$$</div>
+    <p><b>观测步</b>（似然加权并归一化）：</p>
+    <div class="formula">$$b'(s')=\frac{Z(o\mid s',a)\,\tilde b(s')}{\Pr(o\mid b,a)},\qquad \Pr(o\mid b,a)=\sum_{s'}Z(o\mid s',a)\,\tilde b(s')$$</div>
+    <p>归一化常数 $\Pr(o\mid b,a)$ 同时衡量“这条观测在当前信念下有多可能出现”，可用于比较不同观测动作的信息价值。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>4. 奖励：在信念上评估即时收益</h3>
+    <p>真实状态未知，无法直接取 $R(s,a)$；对奖励按当前信念求期望：</p>
+    <div class="formula">$$\bar R(b,a)=\sum_{s\in\mathcal{S}}b(s)\,R(s,a)$$</div>
+    <p>信念越偏向“高代价状态”，动作 $a$ 的期望损失就越大。例如设备信念越偏向“故障隐患”，“继续运行”的期望损失越高，而“停机检修”的期望成本相对固定。</p>
+  </div>
+
+  <div class="card reveal">
+    <h3>5. 决策：在信念上选动作与策略</h3>
+    <p>把信念当作新状态，信念 MDP 的最优价值与策略为：</p>
+    <div class="formula">$$V(b)=\max_a\left[\bar R(b,a)+\gamma\sum_o\Pr(o\mid b,a)\,V(b')\right]$$</div>
+    <div class="formula">$$\pi^*(b)=\arg\max_{a\in\mathcal{A}}\left[\bar R(b,a)+\gamma\sum_o\Pr(o\mid b,a)\,V(b')\right]$$</div>
+    <ul>
+      <li>策略 $\pi$ 是从信念 $b$ 到动作 $a$ 的映射；</li>
+      <li>决策不只看即时奖励，还计入“执行动作、收到观测后信念如何变化”的长期价值；</li>
+      <li>信念仍很分散时，主动选择“低成本观测动作”（追问、再检查、再盘点）往往优于直接执行高风险动作。</li>
+    </ul>
+  </div>
+
+  <div class="card reveal">
+    <h3>6. 完整决策循环（算法流程）</h3>
+    <div class="flow">
+      <div class="fbox"><b>初始化信念 $b_0$</b><span>由先验分布给出初始状态概率</span></div>
+      <div class="farrow">➜</div>
+      <div class="fbox"><b>选动作 $a=\pi(b)$</b><span>在当前信念上按策略决策</span></div>
+      <div class="farrow">➜</div>
+      <div class="fbox"><b>执行动作 · 环境转移</b><span>获得奖励 $r$ 与观测 $o$</span></div>
+      <div class="farrow">➜</div>
+      <div class="fbox"><b>信念更新 $b'$</b><span>预测步 + 观测步，归一化</span></div>
+      <div class="farrow">↻</div>
+    </div>
+    <ol>
+      <li>初始化信念 $b_0$（人群先验 / 设备故障率 / 初始意图等概率）；</li>
+      <li>按当前策略选动作 $a=\pi(b)$；</li>
+      <li>执行 $a$，环境转移到 $s'$，给出即时奖励 $r=R(s,a)$，并产生观测 $o$；</li>
+      <li>预测步：$\tilde b(s')=\sum_s T(s'\mid s,a)b(s)$；</li>
+      <li>观测步：$b'(s')\propto Z(o\mid s',a)\tilde b(s')$，归一化；</li>
+      <li>累计折扣奖励 $G\leftarrow G+\gamma^t r$，更新 $b\leftarrow b'$；</li>
+      <li>返回第 2 步循环，直到任务结束、信念收敛或达到步数上限。</li>
+    </ol>
+    <div class="note">对照本讲案例：问诊中“症状”是观测、“病情”是隐藏状态、信念是三种病的概率、奖励对应误诊与延误成本、决策是追问还是开方；库存预警中“订单 / 盘点信号”是观测、“是否缺货”是隐藏状态、奖励对应缺货损失与补货成本、决策是补货还是等待。</div>
+  </div>
+</section>
+
+<!-- 6. 演示 1：HMM 前向 -->
+<section id="sec-demo1">
+  <h2 class="reveal">六、交互演示 1：HMM · 前向算法</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">Forward Algorithm</span><h3>由“是否带伞”推断隐藏天气的概率演化</h3></div>
+    <p><strong>隐状态</strong>：{晴, 雨}；<strong>观测</strong>：{带伞, 不带伞}。模型参数：$\pi=(0.6,0.4)$，$A$ 为状态转移矩阵，$B$ 为发射矩阵。</p>
+    <div class="grid">
+      <div>
+        <table class="matrix" id="hmmA">
+          <tr><th>$A$ 转移</th><th>→ 晴</th><th>→ 雨</th></tr>
+          <tr><th>晴</th><td><input value="0.7" type="number" step="0.05" min="0"></td><td><input value="0.3" type="number" step="0.05" min="0"></td></tr>
+          <tr><th>雨</th><td><input value="0.4" type="number" step="0.05" min="0"></td><td><input value="0.6" type="number" step="0.05" min="0"></td></tr>
+        </table>
+      </div>
+      <div>
+        <table class="matrix" id="hmmB">
+          <tr><th>$B$ 发射</th><th>带伞</th><th>不带伞</th></tr>
+          <tr><th>晴</th><td><input value="0.2" type="number" step="0.05" min="0"></td><td><input value="0.8" type="number" step="0.05" min="0"></td></tr>
+          <tr><th>雨</th><td><input value="0.9" type="number" step="0.05" min="0"></td><td><input value="0.1" type="number" step="0.05" min="0"></td></tr>
+        </table>
+      </div>
+    </div>
+    <p>观测序列 $O=$ <span id="hmmObs"></span>。点击“前向一步”，按 $\alpha_t(j)=B_j(o_t)\sum_i\alpha_{t-1}(i)a_{ij}$ 逐步递推。</p>
+    <div class="controls">
+      <button class="btn" id="hmmStep">前向一步</button>
+      <button class="btn secondary" id="hmmAuto">自动递推</button>
+      <button class="btn ghost" id="hmmReset">重置</button>
+      <span class="stat">已处理步数：<b id="hmmN">0</b> / 3</span>
+    </div>
+    <table class="data" id="hmmTable">
+      <tr><th>隐状态</th><th>$\alpha_1$</th><th>$\alpha_2$</th><th>$\alpha_3$</th></tr>
+      <tr><td>晴</td><td id="hmm0_1">—</td><td id="hmm0_2">—</td><td id="hmm0_3">—</td></tr>
+      <tr><td>雨</td><td id="hmm1_1">—</td><td id="hmm1_2">—</td><td id="hmm1_3">—</td></tr>
+    </table>
+    <div class="note" id="hmmResult">递推完成后，$P(O\mid\lambda)=\sum_i\alpha_3(i)$，即该观测序列在当前模型下出现的概率。</div>
+    <div class="analysis" id="hmmAnalyze">递推后这里给出各步归一化后的隐状态后验、最可能天气与模型似然解读。</div>
+  </div>
+</section>
+
+<!-- 7. 演示 2：Viterbi -->
+<section id="sec-demo2">
+  <h2 class="reveal">七、交互演示 2：HMM · Viterbi 最优路径解码</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">Viterbi Algorithm</span><h3>由观测序列反推最可能的隐藏天气路径</h3></div>
+    <p>沿用演示 1 的模型与观测序列 $O=$ <span id="vtObs"></span>。每步保留到达各隐状态的最大概率 $\delta_t(j)$，并用指针 $\psi_t(j)$ 记录来源；最后一步结束后自动回溯最可能路径。</p>
+    <div class="controls">
+      <button class="btn" id="vtStep">递推一步</button>
+      <button class="btn secondary" id="vtAuto">自动递推</button>
+      <button class="btn ghost" id="vtReset">重置</button>
+      <span class="stat">已处理步数：<b id="vtN">0</b> / 3</span>
+    </div>
+    <table class="data" id="vtTable">
+      <tr><th>隐状态</th><th>$\delta_1$ / $\psi_1$</th><th>$\delta_2$ / $\psi_2$</th><th>$\delta_3$ / $\psi_3$</th></tr>
+      <tr><td>晴</td><td id="vt0_1">—</td><td id="vt0_2">—</td><td id="vt0_3">—</td></tr>
+      <tr><td>雨</td><td id="vt1_1">—</td><td id="vt1_2">—</td><td id="vt1_3">—</td></tr>
+    </table>
+    <div class="note" id="vtResult">递推完成后，从 $\delta_3$ 最大的状态出发，沿 $\psi$ 指针回溯，即得到最可能的隐状态序列。</div>
+    <div class="analysis" id="vtAnalyze">解码后这里比较末步两条路径概率的差距，评估最优路径的置信度。</div>
+  </div>
+</section>
+
+<!-- 8. 演示 3：机器人定位 -->
+<section id="sec-demo3">
+  <h2 class="reveal">八、交互演示 3：一维机器人定位（贝叶斯滤波）</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">状态估计</span><h3>带噪声的移动与观测，逐步修正位置置信度</h3></div>
+    <p>机器人在一排 5 个房间中，房间颜色绿 / 红交替。机器人<strong>不知道自己在哪</strong>，初始对 5 个位置等置信度。点击“执行右移”做运动预测（0.8 右移、0.1 不动、0.1 左移）；点击“观测：绿 / 红”用传感器读数修正置信度（颜色匹配 0.7，不匹配 0.3，随后归一化）。条高即处于该房间的后验概率。</p>
+    <div class="param-row">
+      <label>观测匹配似然 <input type="number" id="roMatch" value="0.7" step="0.05" min="0.5" max="0.99"></label>
+      <label>右移概率 <input type="number" id="roRight" value="0.8" step="0.05" min="0.5" max="0.95"></label>
+      <span class="note" style="margin:0;padding:8px 12px;">匹配似然越接近 1，观测对位置的区分越强；右移概率越低，运动预测越分散。</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="roMove">执行右移（预测）</button>
+      <button class="btn secondary" id="roSenseG">观测：绿</button>
+      <button class="btn secondary" id="roSenseR">观测：红</button>
+      <button class="btn ghost" id="roReset">重置</button>
+      <span class="stat">更新次数：<b id="roN">0</b></span>
+    </div>
+    <div class="ro-row" id="roRow"></div>
+    <div class="note">这是自主导航中蒙特卡洛定位 / 贝叶斯滤波的微型版本：运动模型对应状态转移，观测更新对应发射概率，两者交替递推。</div>
+    <div class="analysis" id="roAnalyze">更新后这里给出置信度峰值位置、概率分散度（熵）与定位确定性判断。</div>
+  </div>
+</section>
+
+<!-- 9. 演示 4：POMDP 信念更新 -->
+<section id="sec-demo4">
+  <h2 class="reveal">九、交互演示 4：两状态 POMDP 信念更新</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">预测 + 贝叶斯修正</span><h3>选动作、收观测，观察信念分布更新</h3></div>
+    <p>隐藏状态为 $A$ 或 $B$。先选动作 $a_1/a_2$，再选实际收到的观测 $o_1/o_2$，信念经预测步与贝叶斯修正更新。初始信念 $b=(0.5,0.5)$。可调整下方转移概率与发射似然，对比不同模型下信念更新的方向与强弱。</p>
+    <div class="grid">
+      <table class="matrix" id="ptMatrix">
+        <tr><th>动作 $a_1$ 转移</th><th>→A</th><th>→B</th></tr>
+        <tr><th>A</th><td><input id="pA1AA" value="0.7" type="number" step="0.05" min="0"></td><td><input id="pA1AB" value="0.3" type="number" step="0.05" min="0"></td></tr>
+        <tr><th>B</th><td><input id="pA1BA" value="0.3" type="number" step="0.05" min="0"></td><td><input id="pA1BB" value="0.7" type="number" step="0.05" min="0"></td></tr>
+      </table>
+      <table class="matrix" id="ptMatrix2">
+        <tr><th>动作 $a_2$ 转移</th><th>→A</th><th>→B</th></tr>
+        <tr><th>A</th><td><input id="pA2AA" value="0.4" type="number" step="0.05" min="0"></td><td><input id="pA2AB" value="0.6" type="number" step="0.05" min="0"></td></tr>
+        <tr><th>B</th><td><input id="pA2BA" value="0.6" type="number" step="0.05" min="0"></td><td><input id="pA2BB" value="0.4" type="number" step="0.05" min="0"></td></tr>
+      </table>
+    </div>
+    <div class="param-row">
+      <label>$a_1$ 下 $P(o_1\mid A)$ <input type="number" id="pZ1A" value="0.8" step="0.05" min="0" max="1"></label>
+      <label>$a_1$ 下 $P(o_1\mid B)$ <input type="number" id="pZ1B" value="0.3" step="0.05" min="0" max="1"></label>
+      <label>$a_2$ 下 $P(o_1\mid A)$ <input type="number" id="pZ2A" value="0.6" step="0.05" min="0" max="1"></label>
+      <label>$a_2$ 下 $P(o_1\mid B)$ <input type="number" id="pZ2B" value="0.4" step="0.05" min="0" max="1"></label>
+    </div>
+    <div class="controls">
+      <label class="stat">动作：</label>
+      <button class="btn sel" id="pA1">动作 a1</button>
+      <button class="btn" id="pA2">动作 a2</button>
+      <label class="stat" style="margin-left:14px;">观测：</label>
+      <button class="btn sel" id="pO1">观测 o1</button>
+      <button class="btn" id="pO2">观测 o2</button>
+      <button class="btn secondary" id="pStep">执行一步更新</button>
+      <button class="btn ghost" id="pReset">重置信念</button>
+    </div>
+    <div class="freq-row"><span class="label">b(A)</span><div class="freq-bar-bg"><div class="freq-bar" id="barA" style="background:#4a90d9;width:50%"></div></div><span class="val" id="valA">0.500</span></div>
+    <div class="freq-row"><span class="label">b(B)</span><div class="freq-bar-bg"><div class="freq-bar" id="barB" style="background:#2c8a8a;width:50%"></div></div><span class="val" id="valB">0.500</span></div>
+    <div class="kv">
+      <div class="box"><b>预测 b̃(A)</b><span id="predA">—</span></div>
+      <div class="box"><b>预测 b̃(B)</b><span id="predB">—</span></div>
+      <div class="box"><b>归一化常数</b><span id="normP">—</span></div>
+      <div class="box"><b>更新步数</b><span id="pStepNo">0</span></div>
+    </div>
+    <div class="note" id="pLog">选择动作与观测后，点击“执行一步更新”。</div>
+    <div class="analysis" id="pAnalyze">更新后这里判断当前信念偏向哪一状态，并说明动作如何改变预测分布、观测如何做贝叶斯修正。</div>
+  </div>
+</section>
+
+<!-- 11. 演示 5：概念例子 · 问诊贝叶斯更新 -->
+<section id="sec-demo5">
+  <h2 class="reveal">十、易理解的交互例子：三种“长得很像”的病，AI 医生怎么确诊</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">贝叶斯修正 · 卡通情境</span><h3>线上问诊：只听到症状，看不到病灶</h3></div>
+    <div class="doc-scene">
+      <svg viewBox="0 0 780 258" role="img" aria-label="卡通情境：患者向AI医生描述症状，医生维护三种疾病的信念">
+        <defs>
+          <linearGradient id="docSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#eef6fb"/><stop offset="1" stop-color="#f7fbfd"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="778" height="256" rx="16" fill="url(#docSky)" stroke="#dbe7f0"/>
+        <!-- 患者 -->
+        <circle cx="96" cy="86" r="34" fill="#ffd8b8" stroke="#e0a77b" stroke-width="2"/>
+        <path d="M62 78 q34 -34 68 0" fill="none" stroke="#5a4632" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="84" cy="88" r="3.4" fill="#3b3b3b"/><circle cx="108" cy="88" r="3.4" fill="#3b3b3b"/>
+        <path d="M88 104 q8 6 16 0" fill="none" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M62 128 h68 q14 0 14 16 v52 q0 10 -10 10 h-76 q-10 0 -10 -10 v-52 q0 -16 14 -16" fill="#7fb3dd" stroke="#4a7fae" stroke-width="2"/>
+        <rect x="120" y="150" width="26" height="20" rx="4" fill="#fff" stroke="#b9c7d4" stroke-width="1.6"/>
+        <text x="96" y="232" text-anchor="middle" font-size="14" fill="#51647a">患者：咳嗽、有点喘</text>
+        <!-- 症状观测箭头 -->
+        <path d="M172 118 h84" stroke="#2c8a8a" stroke-width="3" stroke-dasharray="7 5"/>
+        <path d="M256 118 l-13 -7 v14 z" fill="#2c8a8a"/>
+        <text x="214" y="106" text-anchor="middle" font-size="13" fill="#1d7a7a">症状观测 O</text>
+        <!-- AI 医生 -->
+        <rect x="286" y="52" width="112" height="104" rx="16" fill="#ffffff" stroke="#2563a8" stroke-width="2.4"/>
+        <circle cx="342" cy="46" r="6" fill="#2c8a8a"/>
+        <path d="M342 30 v10" stroke="#2c8a8a" stroke-width="3"/>
+        <circle cx="316" cy="94" r="11" fill="#dff0f7" stroke="#2563a8" stroke-width="2"/>
+        <circle cx="368" cy="94" r="11" fill="#dff0f7" stroke="#2563a8" stroke-width="2"/>
+        <circle cx="318" cy="95" r="4" fill="#2563a8"/><circle cx="366" cy="95" r="4" fill="#2563a8"/>
+        <path d="M322 124 q20 14 40 0" fill="none" stroke="#2563a8" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="342" y="176" text-anchor="middle" font-size="14" fill="#1d4f86">AI 医生（看不见病灶）</text>
+        <text x="342" y="196" text-anchor="middle" font-size="12" fill="#6b7f93">只维护“信念”</text>
+        <!-- 诊断箭头 -->
+        <path d="M404 104 h76" stroke="#2563a8" stroke-width="3"/>
+        <path d="M480 104 l-13 -7 v14 z" fill="#2563a8"/>
+        <text x="442" y="92" text-anchor="middle" font-size="13" fill="#2563a8">推断</text>
+        <!-- 三个候选疾病 -->
+        <g>
+          <rect x="492" y="34" width="262" height="52" rx="12" fill="#fff" stroke="#9dc3e6" stroke-width="1.8"/>
+          <text x="508" y="56" font-size="14" font-weight="700" fill="#2563a8">普通感冒</text>
+          <rect x="508" y="64" width="150" height="10" rx="5" fill="#e6eef6"/>
+          <rect x="508" y="64" width="82" height="10" rx="5" fill="#4a90d9"/>
+          <text x="738" y="56" text-anchor="end" font-size="12" fill="#51647a">鼻塞流涕更突出</text>
+        </g>
+        <g>
+          <rect x="492" y="98" width="262" height="52" rx="12" fill="#fff" stroke="#e6b0a8" stroke-width="1.8"/>
+          <text x="508" y="120" font-size="14" font-weight="700" fill="#c0392b">流感</text>
+          <rect x="508" y="128" width="150" height="10" rx="5" fill="#f4e6e4"/>
+          <rect x="508" y="128" width="104" height="10" rx="5" fill="#c0392b"/>
+          <text x="738" y="120" text-anchor="end" font-size="12" fill="#51647a">高热 + 肌肉酸痛</text>
+        </g>
+        <g>
+          <rect x="492" y="162" width="262" height="52" rx="12" fill="#fff" stroke="#9ecfc9" stroke-width="1.8"/>
+          <text x="508" y="184" font-size="14" font-weight="700" fill="#1d7a7a">支原体肺炎</text>
+          <rect x="508" y="192" width="150" height="10" rx="5" fill="#e3f1ef"/>
+          <rect x="508" y="192" width="58" height="10" rx="5" fill="#2c8a8a"/>
+          <text x="738" y="184" text-anchor="end" font-size="12" fill="#51647a">干咳 + 气促</text>
+        </g>
+        <text x="623" y="240" text-anchor="middle" font-size="12.5" fill="#6b7f93">症状高度重叠，只能靠“证据累积”把概率拉开</text>
+      </svg>
+    </div>
+    <div class="scene-tip">手机上可左右滑动查看这张卡通情境</div>
+    <p>情境：患者坐在宿舍里用手机问诊，说“咳嗽、有点喘”。AI 医生看不到肺、也听不到啰音，只能拿到<span class="term">症状观测</span>；它要判断的隐状态是三种<b>症状高度重叠</b>的病：<span class="term">普通感冒</span>、<span class="term">流感</span>、<span class="term">支原体肺炎</span>。三者都会咳嗽、都可能发热，单看一个症状几乎分不开——这正是 POMDP 里“观测信息量小、必须靠多条证据累积”的典型场景。</p>
+    <p>每次点一个症状，就按 $b'(s)\propto Z(o\mid s)\,b(s)$ 更新一次信念；右侧曲线记录每一步三种病的概率轨迹。你还可以修改先验（人群患病率）和似然表（症状在每种病下出现的概率），观察“证据强度”如何决定收敛速度。</p>
+
+    <div class="param-row">
+      <label>先验：感冒 <input type="number" id="docPrior0" value="0.50" step="0.05" min="0" max="1"></label>
+      <label>流感 <input type="number" id="docPrior1" value="0.30" step="0.05" min="0" max="1"></label>
+      <label>肺炎 <input type="number" id="docPrior2" value="0.20" step="0.05" min="0" max="1"></label>
+    </div>
+
+    <table class="matrix" id="docLik">
+      <tr><th>症状观测 $o$</th><th>普通感冒</th><th>流感</th><th>支原体肺炎</th></tr>
+      <tr><th>低热（≤38℃）</th><td><input id="docL00" value="0.70" type="number" step="0.05" min="0" max="1"></td><td><input id="docL01" value="0.80" type="number" step="0.05" min="0" max="1"></td><td><input id="docL02" value="0.45" type="number" step="0.05" min="0" max="1"></td></tr>
+      <tr><th>干咳</th><td><input id="docL10" value="0.45" type="number" step="0.05" min="0" max="1"></td><td><input id="docL11" value="0.55" type="number" step="0.05" min="0" max="1"></td><td><input id="docL12" value="0.80" type="number" step="0.05" min="0" max="1"></td></tr>
+      <tr><th>肌肉酸痛</th><td><input id="docL20" value="0.20" type="number" step="0.05" min="0" max="1"></td><td><input id="docL21" value="0.75" type="number" step="0.05" min="0" max="1"></td><td><input id="docL22" value="0.30" type="number" step="0.05" min="0" max="1"></td></tr>
+      <tr><th>鼻塞流涕</th><td><input id="docL30" value="0.80" type="number" step="0.05" min="0" max="1"></td><td><input id="docL31" value="0.40" type="number" step="0.05" min="0" max="1"></td><td><input id="docL32" value="0.25" type="number" step="0.05" min="0" max="1"></td></tr>
+      <tr><th>气促</th><td><input id="docL40" value="0.05" type="number" step="0.05" min="0" max="1"></td><td><input id="docL41" value="0.15" type="number" step="0.05" min="0" max="1"></td><td><input id="docL42" value="0.60" type="number" step="0.05" min="0" max="1"></td></tr>
+    </table>
+
+    <div class="controls">
+      <button class="btn" id="docSym0">患者：有点低热</button>
+      <button class="btn secondary" id="docSym1">患者：干咳</button>
+      <button class="btn secondary" id="docSym2">患者：浑身酸痛</button>
+      <button class="btn secondary" id="docSym3">患者：鼻塞流涕</button>
+      <button class="btn secondary" id="docSym4">患者：有点喘</button>
+    </div>
+    <div class="controls">
+      <button class="btn ghost" id="docAuto">自动演示：低热 → 干咳 → 气促</button>
+      <button class="btn ghost" id="docUndo">撤销上一条证据</button>
+      <button class="btn ghost" id="docReset">重新问诊</button>
+      <span class="stat">已收集证据：<b id="docN">0</b> 条</span>
+    </div>
+
+    <div class="freq-row"><span class="label wide">普通感冒</span><div class="freq-bar-bg"><div class="freq-bar" id="docBar0" style="background:#4a90d9;width:50%"></div></div><span class="val" id="docVal0">0.500</span></div>
+    <div class="freq-row"><span class="label">流感</span><div class="freq-bar-bg"><div class="freq-bar" id="docBar1" style="background:#c0392b;width:30%"></div></div><span class="val" id="docVal1">0.300</span></div>
+    <div class="freq-row"><span class="label wide">支原体肺炎</span><div class="freq-bar-bg"><div class="freq-bar" id="docBar2" style="background:#2c8a8a;width:20%"></div></div><span class="val" id="docVal2">0.200</span></div>
+
+    <canvas id="docTrend" width="760" height="290" style="margin-top:14px;width:100%;height:auto;max-width:900px;"></canvas>
+    <div class="note" id="docLog">问诊还没开始：先验由人群患病率给出（感冒 0.50、流感 0.30、肺炎 0.20）。三条彩线是三种病的信念轨迹，横轴是“第几条证据”，纵轴是概率。</div>
+    <div class="analysis" id="docAnalyze">点一个症状后，这里会给出：本步的未归一化权重与归一化常数、后验概率、最大后验与次优的差距、信念熵与信息增益，以及“是否还需要追加检查”的判断。</div>
+  </div>
+</section>
+
+<!-- 12. 演示 6：应用案例 · 对话意图跟踪 -->
+<section id="sec-demo6">
+  <h2 class="reveal">十一、可交互的应用案例：对话系统的意图信念跟踪</h2>
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">对话状态跟踪</span><h3>根据用户关键词，更新三种意图的后验概率</h3></div>
+    <p>用户真实意图是隐状态：<span class="term">订票</span>、<span class="term">退票</span>、<span class="term">查询</span>；识别出的关键词是带噪观测。初始三种意图等概率，每点一个关键词，按似然加权归一化，更新意图信念。系统据此选择回复动作（订票流程 / 退票流程 / 信息查询）。<b>“机票”和“退”很可能出自同一句话</b>，所以信念会来回拉扯——这正是对话状态跟踪必须逐步累积证据的原因。</p>
+    <table class="matrix" id="utLik">
+      <tr><th>关键词观测</th><th>订票</th><th>退票</th><th>查询</th></tr>
+      <tr><th>“机票”</th><td><input id="utL00" value="0.7" type="number" step="0.05" min="0"></td><td><input id="utL01" value="0.1" type="number" step="0.05" min="0"></td><td><input id="utL02" value="0.2" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>“退”</th><td><input id="utL10" value="0.1" type="number" step="0.05" min="0"></td><td><input id="utL11" value="0.8" type="number" step="0.05" min="0"></td><td><input id="utL12" value="0.1" type="number" step="0.05" min="0"></td></tr>
+      <tr><th>“几点”</th><td><input id="utL20" value="0.2" type="number" step="0.05" min="0"></td><td><input id="utL21" value="0.1" type="number" step="0.05" min="0"></td><td><input id="utL22" value="0.7" type="number" step="0.05" min="0"></td></tr>
+    </table>
+    <div class="controls">
+      <button class="btn" id="utKw0">用户说：“机票”</button>
+      <button class="btn secondary" id="utKw1">用户说：“退”</button>
+      <button class="btn secondary" id="utKw2">用户说：“几点”</button>
+    </div>
+    <div class="controls">
+      <button class="btn ghost" id="utAuto">自动演示：机票 → 退 → 几点</button>
+      <button class="btn ghost" id="utUndo">撤销上一条</button>
+      <button class="btn ghost" id="utReset">重新开始</button>
+      <span class="stat">已识别关键词：<b id="utN">0</b> 个</span>
+    </div>
+    <div class="freq-row"><span class="label">订票</span><div class="freq-bar-bg"><div class="freq-bar" id="utBar0" style="background:#4a90d9;width:33.3%"></div></div><span class="val" id="utVal0">0.333</span></div>
+    <div class="freq-row"><span class="label">退票</span><div class="freq-bar-bg"><div class="freq-bar" id="utBar1" style="background:#c0392b;width:33.3%"></div></div><span class="val" id="utVal1">0.333</span></div>
+    <div class="freq-row"><span class="label">查询</span><div class="freq-bar-bg"><div class="freq-bar" id="utBar2" style="background:#d99a4a;width:33.3%"></div></div><span class="val" id="utVal2">0.333</span></div>
+    <canvas id="utTrend" width="760" height="290" style="margin-top:14px;width:100%;height:auto;max-width:900px;"></canvas>
+    <div class="note" id="utLog">多个关键词互相印证后，某一意图信念占优；当信念仍较分散时，系统可主动追问以获取更多观测，降低不确定性。图中实线是三种意图的概率轨迹，灰色虚线是归一化后的信念熵 $H/\ln 3$。</div>
+    <div class="analysis" id="utAnalyze">识别后这里给出意图信念熵、最可能与次优意图的差距，以及是否应主动追问的判断。</div>
+  </div>
+</section>
+
+<!-- 11.5 真实场景应用案例 -->
+<section id="sec-app">
+  <h2 class="reveal">十二、真实场景应用案例：从工厂到医院</h2>
+  <div class="card reveal">
+    <p>下面的案例都不在大学课堂的玩具环境里，但它们<b>共用同一个建模套路</b>：先问“真正决定后果的那个量能不能直接看到”，如果看不到，它就是隐状态；再把传感器读数、检测报告、用户行为当作观测；最后把动作写成“继续观察”还是“立刻处置”。</p>
+    <div class="note">读这些案例时请特别留意三件事：<b>隐状态是什么</b>（决定信念的维度）、<b>观测有多不可靠</b>（决定观测函数 $Z$）、<b>错的代价有多大</b>（决定奖励结构，也决定决策阈值）。</div>
+  </div>
+
+  <div class="grid">
+    <div class="card reveal">
+      <h3>案例 1：电网设备的健康状态与检修</h3>
+      <p><b>隐状态</b>：变压器 / 风机的真实健康等级（正常、劣化、即将故障），无法直接看到。</p>
+      <p><b>观测</b>：油色谱、局放、温度、振动等在线监测数据，都带噪声，且劣化早期几乎看不出来。</p>
+      <p><b>动作与代价</b>：继续运行、加密监测、停电检修。计划外停机的代价往往是计划检修的数倍，还会波及用户。</p>
+      <p><b>为什么是 POMDP</b>：检修太早浪费寿命，太晚则故障；<span class="term">“再测一次”本身就是一个要花成本的动作</span>，这正是 POMDP 的观测动作。</p>
+    </div>
+    <div class="card reveal">
+      <h3>案例 2：数控产线的刀具磨损与质量</h3>
+      <p><b>隐状态</b>：刀具真实磨损量、机床热变形量。</p>
+      <p><b>观测</b>：主轴电流、声发射信号、抽检工件的尺寸偏差（抽检频率有限，多数工件没有测量数据）。</p>
+      <p><b>动作</b>：继续加工、降速、换刀、停机校准。</p>
+      <p><b>为什么是 POMDP</b>：只能靠抽检间接推断磨损；抽检本身要停线，于是“要不要抽检”也是决策的一部分。</p>
+    </div>
+    <div class="card reveal">
+      <h3>案例 3：ICU 脓毒症的治疗决策</h3>
+      <p><b>隐状态</b>：患者真实的生理状态（感染程度、器官功能、病原类型）。</p>
+      <p><b>观测</b>：每小时的生命体征、乳酸、血培养结果（培养要 24–48 小时才出，出结果前状态已经变了）。</p>
+      <p><b>动作</b>：输液量、升压药剂量、是否上抗生素、是否转入 ICU。</p>
+      <p><b>为什么是 POMDP</b>：检验滞后 + 指标噪声，医生实际是在信念上决策；奖励要同时体现存活率与器官损伤。</p>
+    </div>
+    <div class="card reveal">
+      <h3>案例 4：城市交通信号与网约车派单</h3>
+      <p><b>隐状态</b>：各路段真实排队长度、乘客真实出行需求（订单未发出前不可见）。</p>
+      <p><b>观测</b>：线圈 / 摄像头 / 手机信令的流量估计，存在漏检与延迟。</p>
+      <p><b>动作</b>：调整绿灯时长、发布诱导信息、给司机派单或调度空车。</p>
+      <p><b>为什么是 POMDP</b>：观测有延迟，决策必须基于“当前可能有多堵”的分布；派空车去远处是典型的“花成本换取未来信息与运力”。</p>
+    </div>
+    <div class="card reveal">
+      <h3>案例 5：金融反欺诈与信用决策</h3>
+      <p><b>隐状态</b>：这笔交易 / 这个客户是否欺诈、真实还款能力。</p>
+      <p><b>观测</b>：设备指纹、行为序列、征信字段、商户类别，欺诈方还会主动伪装。</p>
+      <p><b>动作</b>：放行、二次验证（短信 / 人脸）、限额、拒付、人工复核。</p>
+      <p><b>为什么是 POMDP</b>：误拦得罪真实用户，漏放造成资金损失；“发一条验证码”就是低成本观测动作，额度随信念动态调整。</p>
+    </div>
+    <div class="card reveal">
+      <h3>案例 6：作物病虫害与精准灌溉</h3>
+      <p><b>隐状态</b>：地块真实病虫害等级、根层土壤含水率（传感器只测某一个深度）。</p>
+      <p><b>观测</b>：无人机多光谱影像、少量地面传感器、农户巡田拍照。</p>
+      <p><b>动作</b>：灌溉、施药、增加巡田、暂不处理。</p>
+      <p><b>为什么是 POMDP</b>：病虫害早期无症状，等肉眼可见已扩散；无人机航拍是“用一次飞行成本换一次全局观测”。</p>
+    </div>
+  </div>
+
+  <div class="card reveal">
+    <h3>六个案例的统一建模对照</h3>
+    <div class="tw"><table class="data">
+      <tr><th>场景</th><th>隐状态 $s$</th><th>观测 $o$</th><th>动作 $a$</th><th>核心权衡</th></tr>
+      <tr><td>电网设备</td><td>健康等级</td><td>在线监测数据</td><td>运行 / 监测 / 检修</td><td>早修浪费 vs 晚修故障</td></tr>
+      <tr><td>数控产线</td><td>刀具磨损量</td><td>电流、声发射、抽检</td><td>加工 / 降速 / 换刀</td><td>抽检停线 vs 废品损失</td></tr>
+      <tr><td>ICU 治疗</td><td>生理状态</td><td>体征、化验、培养</td><td>用药 / 输液 / 转科</td><td>检验滞后 vs 治疗窗口</td></tr>
+      <tr><td>交通调度</td><td>真实流量与需求</td><td>流量估计、订单</td><td>配时 / 派单 / 诱导</td><td>观测延迟 vs 拥堵扩散</td></tr>
+      <tr><td>金融风控</td><td>是否欺诈</td><td>设备、行为、征信</td><td>放行 / 验证 / 拦截</td><td>误拦体验 vs 漏放损失</td></tr>
+      <tr><td>精准农业</td><td>病虫害、含水率</td><td>航拍、传感器</td><td>灌溉 / 施药 / 巡田</td><td>飞行成本 vs 扩散风险</td></tr>
+    </table></div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">可交互案例 · 带详细分析</span><h3>预测性维护：一条告警该不该立刻停机检修？</h3></div>
+    <p>取案例 1 的最小版本：设备和一台关键泵，真实状态只有两种——<span class="term">正常 N</span> 与 <span class="term">故障隐患 F</span>。我们看不到真实状态，只看到振动监测是否告警。关键参数：</p>
+    <ul>
+      <li><b>先验</b> $b_0=P(F)$：同类设备的历史故障率，默认 $0.02$（2%）。</li>
+      <li><b>检出率</b> $P(\text{告警}\mid F)=0.90$，<b>虚警率</b> $P(\text{告警}\mid N)$ 由滑块调节，默认 $0.05$。</li>
+      <li><b>代价</b>：主动检修成本 $3$ 个单位；漏检导致停机损失 $10$ 个单位。</li>
+    </ul>
+    <div class="param-row">
+      <label>先验 $b_0$ <input type="range" id="pmPrior" min="0.01" max="0.30" step="0.01" value="0.02"><span class="rv" id="pmPriorV">0.02</span></label>
+      <label>虚警率 $P(\text{告警}\mid N)$ <input type="range" id="pmFa" min="0.01" max="0.30" step="0.01" value="0.05"><span class="rv" id="pmFaV">0.05</span></label>
+    </div>
+    <div class="controls">
+      <button class="btn" id="pmAlarm">观测到告警</button>
+      <button class="btn secondary" id="pmQuiet">观测到无告警</button>
+      <button class="btn ghost" id="pmReset">重置信念</button>
+      <span class="stat">观测次数：<b id="pmN">0</b></span>
+      <span class="stat">当前信念 $b(F)$：<b id="pmB">0.020</b></span>
+      <span class="stat">决策：<b id="pmDec">继续运行</b></span>
+    </div>
+    <canvas id="pmChart" width="720" height="270" style="margin-top:12px;width:100%;height:auto;max-width:820px;"></canvas>
+    <div class="analysis" id="pmAnalyze">点击“观测到告警”或“观测到无告警”，这里给出贝叶斯更新算式、两条动作的期望成本与最终建议。</div>
+    <div class="note">图中横轴是当前信念 $b(F)$，纵轴是期望成本。<b>“立即检修”是一条水平线</b>（成本固定为 3），<b>“继续运行”是一条上升直线</b>（期望损失 $=10\,b(F)$）。两线交点 $b^{*}=3/10=0.3$ 就是决策阈值：信念超过 0.3 才值得停机。</div>
+  </div>
+</section>
+
+
+
+<section id="sec-ai">
+  <h2 class="reveal">十三、部分可观测方法在人工智能中的应用</h2>
+  <div class="card reveal">
+    <p>人工智能系统几乎都在“看不全”的条件下工作：摄像头会被遮挡、语音会被噪声污染、用户真实意图只通过一句话透露。因此 POMDP 与信念推断不是选修内容，而是很多 AI 模块的<b>内核结构</b>。下面按“模型层 / 感知层 / 交互层 / 决策层”给出一组代表性应用。</p>
+  </div>
+  <div class="grid">
+    <div class="card reveal"><h3>13.1 语音识别与序列标注</h3><p>声学信号是观测、音素与词性是隐状态。HMM 的前向算法算似然、Viterbi 解码最可能序列，是深度模型普及前语音识别与词性标注的主力；今天的端到端模型仍在内部维护“当前说到哪个音”的隐状态。</p></div>
+    <div class="card reveal"><h3>13.2 目标跟踪与多传感器融合</h3><p>目标真实位姿不可直接测量，雷达 / 激光 / 图像都是带噪观测。卡尔曼滤波处理线性高斯情形，粒子滤波处理非线性多峰情形；自动驾驶的障碍物跟踪正是“预测 → 观测修正”的循环。</p></div>
+    <div class="card reveal"><h3>13.3 机器人与机械臂抓取</h3><p>物体的精确位姿、摩擦系数、是否被遮挡都不可见。机器人先由视觉给出位姿分布，抓取失败后再用触觉与力反馈修正信念——这是把“抓取”当作观测动作的典型 POMDP。</p></div>
+    <div class="card reveal"><h3>13.4 大模型智能体的工具调用</h3><p>用户的真实需求、检索到的资料是否可信，都是隐状态；模型只能看到用户的表述与工具返回。是否再检索一次、是否追问澄清，本质上是“花成本降低不确定性”的观测动作，与 13.2 的传感器选择同构。</p></div>
+    <div class="card reveal"><h3>13.5 对话状态跟踪与多轮问答</h3><p>用户意图为隐状态，ASR 文本为观测。系统维护意图信念分布，据此决定“直接回答 / 反问澄清 / 调用接口”，是任务型对话管理的标准建模。</p></div>
+    <div class="card reveal"><h3>13.6 医疗 AI 的诊断与检查安排</h3><p>病情为隐状态，检查结果为观测。POMDP 用来决定“先做哪项检查、何时开始治疗”，把检查费用、等待时间与误诊风险放进同一个奖励函数里。</p></div>
+    <div class="card reveal"><h3>13.7 推荐系统与广告出价</h3><p>用户真实偏好不可见，点击 / 停留 / 转化是可观测的行为信号。冷启动阶段信念方差大，需要更多探索；信念收敛后再提高利用强度——这与上一讲的多臂老虎机是同一条主线，只是加了“状态会漂移”。</p></div>
+    <div class="card reveal"><h3>13.8 不完全信息博弈与游戏 AI</h3><p>德州扑克看不到对手底牌、即时战略游戏有战争迷雾。AlphaStar、Libratus 一类系统都在显式维护对手手牌 / 地图状态的信念，再在信念上做均衡或搜索。</p></div>
+    <div class="card reveal"><h3>13.9 仓储与供应链的库存预警</h3><p>“这个货位还够不够卖”是隐状态，线上订单流水、机器人盘点、货架摄像头都是带噪观测，调一次机器人要花设备与工时。系统按信念决定“现在补货 / 等下次”，把缺货丢单的损失与库存积压的成本写进同一个奖励函数——正是下面演示的模型。</p></div>
+    <div class="card reveal"><h3>13.10 端侧 AI 的主动感知与提醒</h3><p>手机、手表、耳机都在“花电换信息”：粗定位便宜但常错、精确定位贵但准。什么时候采样、采样几次、要不要弹提醒，都是把能耗、打扰成本与漏报损失放在一起的 POMDP 决策。</p></div>
+  </div>
+  <div class="card reveal">
+    <h3>这些应用共享的工程套路</h3>
+    <ol>
+      <li><b>先定隐状态</b>：只保留真正影响奖励的那几个量，否则信念维度爆炸。</li>
+      <li><b>再定观测模型</b>：用混淆矩阵、传感器标定或学习到的判别器给出 $Z(o\mid s',a)$。</li>
+      <li><b>然后做滤波</b>：能用卡尔曼就用卡尔曼，非线性多峰就上粒子滤波，只关心离散小状态就直接用前向算法。</li>
+      <li><b>最后做决策</b>：状态少用点基方法，实时性要求高用 QMDP 近似，还可以把信念向量直接喂给神经网络（belief-based RL）。</li>
+    </ol>
+    <div class="note">一句话总结：<span class="hl">AI 系统的“智能”很大一部分体现在它如何处理自己的不确定</span>——先承认看不全，再用概率把看不全的部分补上，最后基于补出来的分布做决策。</div>
+  </div>
+
+  <div class="card reveal">
+    <div class="demo-head"><span class="badge">仓储 AI · 主动盘点</span><h3>动态演示：这一仓货，值不值得为它“再盘一次”</h3></div>
+    <p><b>电商仓里，一个货位被托盘挡着，系统只看到“还有零星几箱”。</b>它到底够不够卖到下次补货？这就是<span class="term">隐状态</span>：库存<b>充足</b>，还是<b>快要缺货</b>。AI 不能凭感觉下单——它可以先花点成本“查一次”，再决定<b>现在补货</b>还是<b>先不补</b>。</p>
+
+    <div class="doc-scene" style="text-align:center;">
+      <svg viewBox="0 0 760 236" width="100%" style="max-width:760px;height:auto;" role="img" aria-label="仓库货位与盘点示意">
+        <!-- 顶栏：两种观测手段 + 观测报告 -->
+        <g transform="translate(20,8)">
+          <rect id="ivOrderBadge" width="192" height="30" rx="15" fill="#eef4f9" stroke="#9db4c8"></rect>
+          <text id="ivOrderTxt" x="96" y="20" text-anchor="middle" font-size="12.5" fill="#51647a">查线上订单 · 花 0.1</text>
+        </g>
+        <g transform="translate(224,8)">
+          <rect id="ivRobotBadge" width="186" height="30" rx="15" fill="#eef4f9" stroke="#9db4c8"></rect>
+          <text id="ivRobotTxt" x="93" y="20" text-anchor="middle" font-size="12.5" fill="#51647a">机器人盘点 · 花 0.6</text>
+        </g>
+        <g id="ivReport" opacity="0" transform="translate(422,8)">
+          <rect width="316" height="30" rx="15" fill="#fff" stroke="#c9d6e2"></rect>
+          <text id="ivReportTxt" x="158" y="20" text-anchor="middle" font-size="13.5" fill="#2563a8">盘点结果：库存正常</text>
+        </g>
+
+        <!-- A 货位：满货 -->
+        <g>
+          <rect x="20" y="64" width="232" height="118" rx="14" fill="#f6fbf7" stroke="#cfe6d8"></rect>
+          <rect x="36" y="98" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <rect x="36" y="140" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <g fill="#8fbf9f">
+            <rect x="42" y="84" width="22" height="14" rx="3"></rect><rect x="70" y="84" width="22" height="14" rx="3"></rect>
+            <rect x="98" y="84" width="22" height="14" rx="3"></rect><rect x="126" y="84" width="22" height="14" rx="3"></rect>
+            <rect x="154" y="84" width="22" height="14" rx="3"></rect><rect x="182" y="84" width="22" height="14" rx="3"></rect>
+            <rect x="42" y="126" width="22" height="14" rx="3"></rect><rect x="70" y="126" width="22" height="14" rx="3"></rect>
+            <rect x="98" y="126" width="22" height="14" rx="3"></rect><rect x="126" y="126" width="22" height="14" rx="3"></rect>
+          </g>
+          <text x="136" y="172" text-anchor="middle" font-size="13" fill="#3f7a56">A 货位 · 满货</text>
+        </g>
+
+        <!-- B 货位：本例，被托盘挡着 -->
+        <g>
+          <rect x="264" y="64" width="232" height="118" rx="14" fill="#fdf8ee" stroke="#e3c78f" stroke-width="2"></rect>
+          <rect x="280" y="98" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <rect x="280" y="140" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <g fill="#8fbf9f">
+            <rect x="286" y="84" width="22" height="14" rx="3"></rect><rect x="314" y="84" width="22" height="14" rx="3"></rect>
+            <rect x="286" y="126" width="22" height="14" rx="3"></rect>
+          </g>
+          <rect x="330" y="104" width="140" height="52" rx="5" fill="#b9c6d2" opacity=".55"></rect>
+          <rect x="338" y="112" width="124" height="12" rx="3" fill="#94a6b8" opacity=".7"></rect>
+          <text x="400" y="134" text-anchor="middle" font-size="11.5" fill="#415264">托盘挡住视线</text>
+          <text id="ivQ" x="470" y="172" text-anchor="middle" font-size="20" font-weight="700" fill="#b07d1a">?</text>
+          <text x="376" y="172" text-anchor="middle" font-size="13" fill="#8a6a1f">B 货位 · 本例</text>
+        </g>
+
+        <!-- C 货位：空架 -->
+        <g>
+          <rect x="508" y="64" width="232" height="118" rx="14" fill="#f7fafd" stroke="#dbe7f0"></rect>
+          <rect x="524" y="98" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <rect x="524" y="140" width="200" height="6" rx="3" fill="#cbb8a0"></rect>
+          <text x="624" y="172" text-anchor="middle" font-size="13" fill="#6b7f93">C 货位 · 已空</text>
+        </g>
+
+        <!-- 决策结果 -->
+        <g id="ivOutcome" opacity="0">
+          <rect id="ivOutcomeBox" x="20" y="186" width="470" height="32" rx="16" fill="#eef7f1" stroke="#2c8a8a"></rect>
+          <text id="ivOutcomeTxt" x="255" y="207" text-anchor="middle" font-size="13" font-weight="700" fill="#2c8a8a">及时补货</text>
+        </g>
+      </svg>
+      <div class="scene-tip">手机上可左右滑动查看这一排货架</div>
+    </div>
+
+    <div class="kv" style="margin-top:6px;">
+      <div class="box"><b>① 先验</b><span>按销售速度推算，这一仓货“能撑到下次补货”的初始概率（默认 0.55，可在下方调整）。</span></div>
+      <div class="box"><b>② 花成本查一次</b><span>查线上订单几乎免费但会被退货、多拍带偏；机器人盘点贵，但看得准。</span></div>
+      <div class="box"><b>③ 够放心才敢不补</b><span>“库存充足”的概率越过由补货代价与缺货损失算出的阈值，才敢把这单补货省下来。</span></div>
+    </div>
+
+    <div class="card reveal">
+      <h3>本案例的 POMDP 七元组与决策闭环</h3>
+      <p>把仓储预警对照 POMDP 七元组 $\mathcal{P}=\langle\mathcal{S},\mathcal{A},\mathcal{O},Z,T,R,\gamma\rangle$ 逐一落到场景：</p>
+      <table class="data">
+        <tr><th>要素</th><th>本案例对应</th></tr>
+        <tr><td>状态 $\mathcal S$</td><td>$S=1$ 库存充足；$S=0$ 快要缺货。真实库存被托盘挡住，系统看不到。</td></tr>
+        <tr><td>动作 $\mathcal A$</td><td>查线上订单、机器人盘点（观测动作）；现在补货、先不补（决策动作）。</td></tr>
+        <tr><td>观测 $\mathcal O$</td><td>$O=1$ 信号“库存正常”；$O=0$ 信号“库存紧张”。</td></tr>
+        <tr><td>转移 $T(s'\mid s,a)$</td><td>随时间消耗，“充足”有一定概率转为“缺货”；补货后回到充足（恶化概率可在下方调整）。</td></tr>
+        <tr><td>观测模型 $Z(o\mid s',a)$</td><td>由虚警率、漏检率给出：充足时报“正常”的概率、缺货时报“正常”的概率。</td></tr>
+        <tr><td>奖励 $R(s,a)$</td><td>补货记补货成本；缺货仍持有记丢单损失；观测动作记查询 / 盘点成本。</td></tr>
+        <tr><td>折扣 $\gamma$</td><td>权衡当前成本与未来收益，默认 $0.9$。</td></tr>
+      </table>
+      <div class="flow">
+        <div class="fbox"><b>初始信念 $b_0$</b><span>由销售速度给出充足 / 缺货概率</span></div>
+        <div class="farrow">➜</div>
+        <div class="fbox"><b>选动作 $a=\pi(b)$</b><span>先观测，或直接做补货 / 持有决策</span></div>
+        <div class="farrow">➜</div>
+        <div class="fbox"><b>转移 · 奖励 · 观测 $o$</b><span>按 $T$ 变化状态，产生带噪信号</span></div>
+        <div class="farrow">➜</div>
+        <div class="fbox"><b>信念更新 $b'$</b><span>预测步 $\tilde b$ + 观测步归一化</span></div>
+        <div class="farrow">↻</div>
+      </div>
+      <ol>
+        <li><b>初始信念</b>：由销售速度给出 $b_0=(b_0(1),\,b_0(0))$；</li>
+        <li><b>选动作</b>：在当前信念上比较观测动作与决策动作的期望收益；</li>
+        <li><b>转移与观测</b>：环境按 $T(s'\mid s,a)$ 转移，给出即时奖励并产生观测 $o$；</li>
+        <li><b>预测步</b>：$\tilde b(s')=\sum_{s\in\mathcal{S}}T(s'\mid s,a)\,b(s)$；</li>
+        <li><b>观测步</b>：$b'(s')=\dfrac{Z(o\mid s',a)\,\tilde b(s')}{\Pr(o\mid b,a)}$，归一化；</li>
+        <li><b>决策与循环</b>：比较期望奖励 $\bar R(b,a)=\sum_s b(s)R(s,a)$ 与未来价值，选最优动作，信念更新后进入下一回合。</li>
+      </ol>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="ivOrder">查一次线上订单（花 0.1）</button>
+      <button class="btn secondary" id="ivRobot">让机器人盘点一次（花 0.6）</button>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="ivRestock">决策：现在就补货</button>
+      <button class="btn" id="ivHold">决策：先不补，等下次</button>
+      <button class="btn ghost" id="ivReset">换一个货位（重开）</button>
+    </div>
+    <div class="controls">
+      <span class="stat">教学用：<b>这个货位真实情况</b></span>
+      <button class="btn ghost" id="ivForceShort">设为“真的快缺货”</button>
+      <button class="btn ghost" id="ivForceOk">设为“库存真的充足”</button>
+      <span class="stat">（设定后本场景结果固定，方便对照）</span>
+    </div>
+
+    <div class="freq-row"><span class="label wide">b(充足)</span><div class="freq-bar-bg"><div class="freq-bar" id="ivBar0" style="background:#2c8a8a;width:55%"></div></div><span class="val" id="ivVal0">0.550</span></div>
+    <div class="freq-row"><span class="label wide">b(缺货)</span><div class="freq-bar-bg"><div class="freq-bar" id="ivBar1" style="background:#c0392b;width:45%"></div></div><span class="val" id="ivVal1">0.450</span></div>
+    <div class="controls">
+      <span class="stat">本货位观测 <b id="ivN">0</b> 次</span>
+      <span class="stat">累计观测成本 <b id="ivCost">0.00</b></span>
+      <span class="stat">累计决策成本 <b id="ivDec">0.00</b></span>
+      <span class="stat">判断失误 <b id="ivErr">0</b> 次</span>
+    </div>
+
+    <details class="adv"><summary>高级设置：改虚警率 / 漏检率 / 代价（课堂对比实验用）</summary>
+      <p style="margin:6px 0 0;"><b>高级设置</b>：改任一数字，0.85 这条“放心不补货线”与分析会立刻按新参数重算（适合课堂做参数敏感性对比）。</p>
+      <div class="param-row">
+        <label>初始信念 b(充足) <input type="number" id="ivPrior" value="0.55" step="0.05" min="0.05" max="0.95"></label>
+        <label>折扣因子 γ <input type="number" id="ivGamma" value="0.9" step="0.05" min="0" max="1"></label>
+        <label>充足转缺货概率 <input type="number" id="ivWorsen" value="0.15" step="0.02" min="0" max="0.6"></label>
+        <label>查订单成本 <input type="number" id="ivOrderCost" value="0.1" step="0.05" min="0"></label>
+        <label>机器人盘点成本 <input type="number" id="ivRobotCost" value="0.6" step="0.1" min="0"></label>
+        <label>订单信号虚警率 <input type="number" id="ivOrderFa" value="0.25" step="0.02" min="0.01" max="0.8"></label>
+        <label>订单信号漏检率 <input type="number" id="ivOrderMiss" value="0.30" step="0.02" min="0.01" max="0.8"></label>
+        <label>盘点虚警率 <input type="number" id="ivRobotFa" value="0.05" step="0.01" min="0.01" max="0.6"></label>
+        <label>盘点漏检率 <input type="number" id="ivRobotMiss" value="0.05" step="0.01" min="0.01" max="0.6"></label>
+        <label>补一次货的代价 <input type="number" id="ivRestockCost" value="1.5" step="0.1" min="0"></label>
+        <label>缺货丢单的损失 <input type="number" id="ivHoldCost" value="10" step="0.5" min="1"></label>
+      </div>
+    </details>
+
+    <canvas id="ivChart" width="760" height="300" style="margin-top:14px;width:100%;height:auto;max-width:900px;"></canvas>
+    <div class="note" id="ivLog">开局信念由销售速度推算（初始概率可在下方“初始信念”调整）。点“查线上订单”或“机器人盘点”，看看不同精度的观测会把这条概率改成多少。</div>
+    <div class="analysis" id="ivAnalyze">做一次观测或做一次决策后，这里会用大白话说明：<b>这条观测有多可信 → 库存充足的概率变成多少 → 现在该不该补货 → 这次观测花的钱值不值</b>。</div>
+  </div>
+</section>
+
+<!-- 11. 练习 -->
+<section id="sec-exercise">
+  <h2 class="reveal">十四、课堂练习（含详解）</h2>
+  <div class="card reveal">
+    <p>练习 1、2、5、6、9 为课堂手算 / 推导，练习 4、7 可在 30 分钟内用 Python 完成，练习 3 为概念讨论，练习 8 为信息价值的口算。所有手算题的数值都取自演示 5 的“三病共症”模型，做完可以回到演示里核对曲线。</p>
+
+    <h3>练习 1：前向概率手算（手算）</h3>
+    <p>沿用演示 1 参数：初始 $\pi=(0.6,0.4)$，$A=\begin{pmatrix}0.7&0.3\\0.4&0.6\end{pmatrix}$（行是“从哪来”），观测矩阵 $B$ 中晴/雨发“带伞”的概率为 $0.2/0.9$。观测序列 $O=(\text{带伞},\text{不带伞},\text{带伞})$。</p>
+    <p>(1) 写出 $\alpha_1$；(2) 递推一步得到 $\alpha_2$；(3) 说明 $P(O\mid\lambda)$ 为什么等于 $\alpha_3$ 各分量之和。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>第 1 步</b>（只有观测、没有转移）：$\alpha_1(i)=\pi_i\,b_i(o_1)$，即</p>
+      <p>$$\alpha_1=(0.6\times0.2,\;0.4\times0.9)=(0.1200,\;0.3600)$$</p>
+      <p><b>第 2 步</b>（先转移再乘似然）：$\alpha_2(j)=\Big[\sum_i \alpha_1(i)A_{ij}\Big]b_j(o_2)$。先算括号内：晴 $\;0.12\times0.7+0.36\times0.4=0.084+0.144=0.228$；雨 $\;0.12\times0.3+0.36\times0.6=0.036+0.216=0.252$。再乘“不带伞”的似然 $0.8/0.1$：</p>
+      <p>$$\alpha_2=(0.228\times0.8,\;0.252\times0.1)=(0.1824,\;0.0252)$$</p>
+      <p><b>第 3 步</b>：第三步同理得 $\alpha_3=(0.027552,\;0.062856)$，两项之和 $0.090408$ 就是整条观测序列的边际概率——因为 $\alpha_T(i)=P(o_1,\dots,o_T,q_T=i\mid\lambda)$，把所有可能的终点状态求和即得 $P(O\mid\lambda)$。</p>
+      <p><b>要点</b>：前向算法每一步都做“转移求和 + 似然相乘”，复杂度 $O(TN^2)$，而不是枚举 $N^T$ 条路径。</p>
+    </div></details>
+
+    <h3>练习 2：预测步 + 更新步（手算）</h3>
+    <p>设 $b(A)=0.6,\ b(B)=0.4$；动作 $a_1$ 下 $T(A\mid A)=0.7,\ T(A\mid B)=0.3$；观测 $o_1$ 的似然 $Z(o_1\mid A)=0.8,\ Z(o_1\mid B)=0.3$。求预测信念 $\tilde b$、归一化常数 $\Pr(o_1\mid b,a_1)$ 与后验 $b'$。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>预测步</b>（只看动作，不看观测）：</p>
+      <p>$$\tilde b(A)=0.6\times0.7+0.4\times0.3=0.54,\qquad \tilde b(B)=0.6\times0.3+0.4\times0.7=0.46$$</p>
+      <p><b>更新步</b>（似然加权）：$0.54\times0.8=0.432$，$0.46\times0.3=0.138$，归一化常数 $\Pr(o_1\mid b,a_1)=0.432+0.138=0.570$。</p>
+      <p>$$b'(A)=\frac{0.432}{0.570}\approx0.758,\qquad b'(B)=\frac{0.138}{0.570}\approx0.242$$</p>
+      <p><b>要点</b>：预测步让信念“变模糊”（向转移核的稳态靠），更新步再“变锐利”；两步交替即信念滤波。若把 $Z(o_1\mid B)$ 改成 $0.8$（两个状态一样容易产生该观测），后验会退回 $\tilde b$——观测没有区分力时，更新步什么也不改。</p>
+    </div></details>
+
+    <h3>练习 3：Viterbi 路径（对照演示）</h3>
+    <p>观察演示 2 的 $\delta$ 与 $\psi$ 表，说明回溯顺序：为什么要从最后一步最大 $\delta_T$ 的状态出发，而不是从第一步开始正向选最大？</p>
+    <details><summary>参考要点</summary><div class="solution">
+      <p><strong>优化目标是整条路径，而非单步：</strong>Viterbi 要找使 $P(q_1,\dots,q_T,O\mid\lambda)$ 最大的完整隐状态序列，某一步局部概率最大的状态未必属于全局最优路径，因此“正向每步选最大”会出错。</p>
+      <p><strong>$\delta$ 与 $\psi$ 的作用：</strong>$\delta_t(j)$ 保存“到达状态 $j$ 的最优前缀路径”的最大概率，指针 $\psi_t(j)$ 记录这条最优前缀来自上一步哪个状态；每个状态只保留一条最优祖先链，避免枚举指数级路径。</p>
+      <p><strong>为什么必须反向回溯：</strong>先在 $\delta_T$ 中取最大的状态作为终点，再沿 $\psi$ 指针退回 $T-1,\dots,1$，得到的才是全局最优。正向开始时并不知道终点落在哪，前缀孰优要靠后续观测才能判定。</p>
+      <p><strong>与前向算法的区别：</strong>前向算法对所有路径求和（求边际似然），Viterbi 只保留最大（求 MAP 路径），一个用“加”、一个用“取最大”，其余结构完全一样。</p>
+    </div></details>
+
+    <h3>练习 4：信念更新函数（编程）</h3>
+    <p>实现通用的信念更新：输入当前信念向量、动作、观测与转移/观测张量，输出归一化后验；再用它复现演示 5 中“低热”这一步的三病信念。</p>
+<pre><code>def belief_update(b, T, lik):
+    # T: 转移矩阵 T[s2][s]，lik: 该观测在三状态下的似然 Z(o|s)
+    tilde = [sum(T[s2][s] * b[s] for s in range(len(b)))   # 预测步
+             for s2 in range(len(b))]
+    weighted = [lik[s2] * tilde[s2] for s2 in range(len(b))]
+    norm = sum(weighted)                                   # = Pr(o | b, a)
+    if norm == 0:
+        raise ValueError("似然全为 0，观测与模型不匹配")
+    return [w / norm for w in weighted], norm
+
+n = 3
+b0 = [0.5, 0.3, 0.2]                    # 感冒 / 流感 / 肺炎
+T  = [[1 if i == j else 0 for j in range(n)] for i in range(n)]  # 无状态漂移
+lik = [0.70, 0.80, 0.45]               # “低热”三病似然
+print(belief_update(b0, T, lik))        # -> 约 (0.515, 0.353, 0.132), 0.68</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>三步走</b>：① 预测——用转移核把信念推一步；② 加权——乘观测似然；③ 归一化——除以边际似然 $\Pr(o\mid b,a)$，它同时是似然函数的值，可用于比较“哪条证据更可能出现”。</p>
+      <p>若把动作设为“不改变状态”（$T$ 为单位阵），就退化为演示 5 的纯观测更新：$b'\propto Z(o\mid s)b(s)$，代码输出应为 $(0.35,\,0.24,\,0.09)/0.68\approx(0.515,\,0.353,\,0.132)$，可与页面“低热”这一步的数字核对。</p>
+      <p><b>易错点</b>：$T$ 的索引方向（$s\to s'$ 还是 $s'\leftarrow s$）必须与矩阵写法一致，否则结果会变成“时间倒流”的更新；归一化前先检查 $\Pr(o\mid b,a)>0$，全零似然意味着模型设定有误。</p>
+    </div></details>
+
+    <h3>练习 5：三病共症的单条证据（手算 · 对应演示 5）</h3>
+    <p>某校医院门诊的先验为 $b_0=(\text{感冒}\,0.50,\ \text{流感}\,0.30,\ \text{肺炎}\,0.20)$。一位同学主诉“有点喘”（气促），三病下该症状的似然为 $Z=(0.05,\ 0.15,\ 0.60)$。</p>
+    <p>(1) 求未归一化权重、归一化常数与后验信念；(2) 求最大后验疾病及与次优的差距；(3) 说明为什么“只凭气促”还不能直接下肺炎的结论。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>(1) 似然加权</b>：</p>
+      <p>$$\tilde b=(0.50\times0.05,\;0.30\times0.15,\;0.20\times0.60)=(0.0250,\;0.0450,\;0.1200)$$</p>
+      <p>归一化常数 $\Pr(\text{气促})=0.0250+0.0450+0.1200=0.1900$，于是</p>
+      <p>$$b'=\left(\frac{0.0250}{0.19},\frac{0.0450}{0.19},\frac{0.1200}{0.19}\right)\approx(0.132,\;0.237,\;0.632)$$</p>
+      <p><b>(2)</b> 最大后验为<b>支原体肺炎</b> $0.632$，次优流感 $0.237$，差距 $0.395$——已经从“三病并列”变成“明显倾向肺炎”。</p>
+      <p><b>(3) 为什么不能直接确诊：</b>三点原因。① 先验里肺炎只有 $0.20$，后验 $0.63$ 是“似然比把它抬上来”的结果，仍有三成以上概率落在另外两种病；② 气促在肺炎下的似然 $0.60$ 意味着 $40\%$ 的肺炎患者并不气促，漏检很常见；③ 后验是“在现有证据下的最优判断”，不是“真值”。临床上这正是“先加做胸片/抗原（高信息量观测），再决定用药”的理由。</p>
+      <p><b>校验</b>：把数字填回演示 5（先验 0.50/0.30/0.20，点“有点喘”），曲线与柱状图应给出同样的 $(0.132,0.237,0.632)$。</p>
+    </div></details>
+
+    <h3>练习 6：连续两条证据的累积（手算 · 对应演示 5）</h3>
+    <p>接着练习 5：患者又补充“鼻塞流涕”，似然为 $Z=(0.80,\ 0.40,\ 0.25)$。假设两条症状在给定疾病下条件独立。</p>
+    <p>(1) 以练习 5 的后验作为新先验，再更新一次；(2) 计算这一步的信念熵变化（用自然对数）；(3) 解释“为什么鼻塞把肺炎的把握度拉低了，却仍没翻盘”。</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>(1)</b> 以 $b=(0.132,\,0.237,\,0.632)$ 为先验：</p>
+      <p>$$\tilde b=(0.132\times0.8,\;0.237\times0.4,\;0.632\times0.25)=(0.1056,\;0.0948,\;0.1580)$$</p>
+      <p>归一化常数 $=0.3584$，故</p>
+      <p>$$b''=\left(\frac{0.1056}{0.3584},\frac{0.0948}{0.3584},\frac{0.1580}{0.3584}\right)\approx(0.295,\;0.265,\;0.441)$$</p>
+      <p><b>(2) 信念熵</b>（$H=-\sum b\ln b$）：</p>
+      <p>更新前：$H_1=-(0.132\ln0.132+0.237\ln0.237+0.632\ln0.632)\approx0.898$；</p>
+      <p>更新后：$H_2=-(0.295\ln0.295+0.265\ln0.265+0.441\ln0.441)\approx1.075$。</p>
+      <p>熵<b>上升</b>了 $0.174$ 奈特——这条证据与当前判断“打架”，把信念又搅散了。</p>
+      <p><b>(3) 解读</b>：鼻塞流涕在感冒下最常见（$0.80$）、肺炎下最少见（$0.25$），似然比 $0.25/0.80=0.31$，确实把感冒往上抬、把肺炎往下压；但肺炎的起点已经高达 $0.632$，一次只带 $0.31$ 倍相对权重的证据不足以翻盘，只把它压到 $0.441$。这正说明<b>后验取决于“先验 × 累积似然比”</b>：单条弱证据改变不了太多，连续的强证据才能改写结论。</p>
+    </div></details>
+
+    <h3>练习 7：三意图信念更新（编程 · 对应演示 6）</h3>
+    <p>对演示 6 的三意图模型（订票 / 退票 / 查询），写一个通用更新函数，依次输入“机票”$(0.7,0.1,0.2)$ 与“退”$(0.1,0.8,0.1)$，打印每一步信念，并说明系统为什么应当追问。</p>
+<pre><code>def update(b, lik):
+    w = [lik[i] * b[i] for i in range(len(b))]
+    s = sum(w)
+    return [x / s for x in w]
+
+b = [1/3, 1/3, 1/3]
+b = update(b, [0.7, 0.1, 0.2])   # “机票”
+print([round(x, 3) for x in b])
+b = update(b, [0.1, 0.8, 0.1])   # “退”
+print([round(x, 3) for x in b])</code></pre>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>第一步“机票”</b>：加权 $(0.2333,\;0.0333,\;0.0667)$，常数 $0.3333$，信念 $\approx(0.700,\;0.100,\;0.200)$。</p>
+      <p><b>第二步“退”</b>：加权 $(0.0700,\;0.0800,\;0.0200)$，常数 $0.1700$，信念 $\approx(0.412,\;0.471,\;0.118)$。</p>
+      <p><b>为什么追问</b>：两条矛盾的证据把“订票”与“退票”压到几乎并列（差 $0.06$），信念熵 $H\approx0.97$ 接近最大值 $\ln3=1.099$。此时无论按哪个意图执行，错判概率都接近一半，追问一句“您是要订还是退”这条低成本观测，比直接执行错流程便宜得多。</p>
+      <p><b>延伸</b>：若把“退”的似然从 $(0.1,0.8,0.1)$ 改成 $(0.1,0.9,0.1)$，第二步后订票会掉到 $0.36$ 左右——似然越集中，单条证据越“值钱”。</p>
+    </div></details>
+
+    <h3>练习 8：归一化常数与信念熵（手算）</h3>
+    <p>某两状态问题收到一条观测后，未归一化权重为：情形一 $\tilde b=(0.36,\,0.24)$，情形二 $\tilde b=(0.30,\,0.30)$。</p>
+    <p>(1) 分别求归一化常数与后验；(2) 用 $H(b)=-\sum_s b(s)\log_2 b(s)$ 比较不确定性；(3) 若下一步要选一个“观测动作”，你更愿意在哪种情形下花成本去观测？</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>(1)</b> 情形一：常数 $0.60$，后验 $(0.60,\,0.40)$；情形二：常数 $0.60$，后验 $(0.50,\,0.50)$。</p>
+      <p><b>(2)</b> 情形一：$H=-0.6\log_2 0.6-0.4\log_2 0.4\approx0.971$ 比特；情形二：$H=1.000$ 比特。情形二熵更大。</p>
+      <p><b>(3)</b> 更愿意在<b>情形二</b>观测：两种状态几乎等概率，任何一条有区分力的证据都能带来更大信念变化（信息增益更高），观测的“性价比”最好；情形一已偏向 $A$，同样一次观测带来的改变更小，可能不值得付出成本。这就是 POMDP 中“信息价值随不确定性增加而增加”的直观含义。</p>
+    </div></details>
+
+    <h3>练习 9：该先问哪个症状？（信息增益比较 · 对应演示 5）</h3>
+    <p>仍用演示 5 的先验 $b_0=(0.50,\,0.30,\,0.20)$，现在只能向患者追问<b>一个</b>症状。候选是“肌肉酸痛”$Z=(0.20,0.75,0.30)$ 与“气促”$Z=(0.05,0.15,0.60)$。</p>
+    <p>(1) 分别算出问完之后的信念；(2) 用信息增益 $D_{\mathrm{KL}}(b'\|b_0)$（自然对数）判断该先问哪个；(3) 若“气促”需要额外花 20 元拍胸片、“肌肉酸痛”只是免费问一句，结论会不会变？</p>
+    <details><summary>查看解答过程</summary><div class="solution">
+      <p><b>(1) 肌肉酸痛</b>：权重 $(0.10,\,0.225,\,0.06)$，常数 $0.385$，后验 $\approx(0.260,\,0.584,\,0.156)$。</p>
+      <p><b>气促</b>：权重 $(0.025,\,0.045,\,0.12)$，常数 $0.19$，后验 $\approx(0.132,\,0.237,\,0.632)$（同练习 5）。</p>
+      <p><b>(2) 信息增益</b>（$D=\sum b'\ln\frac{b'}{b_0}$）：</p>
+      <p>肌肉酸痛：$0.260\ln\frac{0.260}{0.50}+0.584\ln\frac{0.584}{0.30}+0.156\ln\frac{0.156}{0.20}\approx0.180$ 奈特；</p>
+      <p>气促：$0.132\ln\frac{0.132}{0.50}+0.237\ln\frac{0.237}{0.30}+0.632\ln\frac{0.632}{0.20}\approx0.495$ 奈特。</p>
+      <p>所以<b>先问气促</b>信息量更大：它把最可能的病从“感冒”直接换成“肺炎”，信念几乎被重排。</p>
+      <p><b>(3) 加上成本</b>：若胸片要 20 元而问一句免费，就要比“单位成本的信息增益”——气促 $0.495/20\approx0.025$，肌肉酸痛 $0.180/0\approx\infty$。此时应先免费问肌肉酸痛，只有在它把信念推向肺炎之后，再决定是否值得花 20 元拍片。这正是 POMDP 的动作选择：<b>不是选信息量最大的观测，而是选“信息增益 / 成本”最高的观测</b>。</p>
+    </div></details>
+
+    <div class="note">思考题：信念熵越高代表不确定性越强。为什么 POMDP 最优策略可能主动选择“获取信息”的动作，而不只追求即时奖励？这与纯贪心 MDP 策略有何不同？</div>
+  </div>
+</section>
+
+<!-- 拓展阅读：代表性文献 -->
+  <section id="sec-refs">
+  <h2 class="reveal">十五、拓展阅读：代表性文献</h2>
+  <div class="card reveal">
+    <p>以下文献分为「经典奠基」与「近年进展（2021 年以来）」两组，各 2 篇与 3 篇；著录含作者、标题、期刊 / 出版社、卷号、期号、页码与年份，链接均为 DOI 持久标识或 arXiv / 官方存档，可直接访问。</p>
+    <h3>经典奠基文献</h3>
+    <h3>[1] Planning and Acting in Partially Observable Stochastic Domains <span class="badge">经典</span></h3>
+    <p>Kaelbling, L. P., Littman, M. L., Cassandra, A. R. (1998). Planning and Acting in Partially Observable Stochastic Domains. <em>Artificial Intelligence</em>, 101(1–2), 99–134. DOI: 10.1016/S0004-3702(98)00023-X.</p>
+    <p><a href="https://doi.org/10.1016/S0004-3702(98)00023-X" target="_blank" rel="noopener">https://doi.org/10.1016/S0004-3702(98)00023-X</a></p>
+    <h3>[2] A Tutorial on Hidden Markov Models and Selected Applications in Speech Recognition <span class="badge">经典</span></h3>
+    <p>Rabiner, L. R. (1989). A Tutorial on Hidden Markov Models and Selected Applications in Speech Recognition. <em>Proceedings of the IEEE</em>, 77(2), 257–286. DOI: 10.1109/5.18626.</p>
+    <p><a href="https://doi.org/10.1109/5.18626" target="_blank" rel="noopener">https://doi.org/10.1109/5.18626</a></p>
+    <h3>近年进展（2021 年以来）</h3>
+    <h3>[3] Partially Observable Markov Decision Processes in Robotics: A Survey <span class="badge">近年</span></h3>
+    <p>Lauri, M., Hsu, D., Pajarinen, J. (2023). Partially Observable Markov Decision Processes in Robotics: A Survey. <em>IEEE Transactions on Robotics</em>, 39(1), 21–40. DOI: 10.1109/TRO.2022.3200138.</p>
+    <p><a href="https://doi.org/10.1109/TRO.2022.3200138" target="_blank" rel="noopener">https://doi.org/10.1109/TRO.2022.3200138</a> ｜ 开放全文：<a href="https://arxiv.org/abs/2209.10342" target="_blank" rel="noopener">arXiv:2209.10342</a></p>
+    <h3>[4] From Reactive to Active Sensing: A Survey on Information Gathering in Decision-theoretic Planning <span class="badge">近年</span></h3>
+    <p>Veiga, T., Renoux, J. (2023). From Reactive to Active Sensing: A Survey on Information Gathering in Decision-theoretic Planning. <em>ACM Computing Surveys</em>, 55(13s), Article 280, 1–22. DOI: 10.1145/3583068.</p>
+    <p><a href="https://doi.org/10.1145/3583068" target="_blank" rel="noopener">https://doi.org/10.1145/3583068</a> ｜ 开放全文：<a href="https://jrenoux.github.io/publication/veiga-2023-from/veiga-2023-from.pdf" target="_blank" rel="noopener">作者主页 PDF</a></p>
+    <h3>[5] A Survey of Knowledge-based Sequential Decision-making under Uncertainty <span class="badge">近年</span></h3>
+    <p>Zhang, S., Sridharan, M. (2022). A Survey of Knowledge-based Sequential Decision-making under Uncertainty. <em>AI Magazine</em>, 43(2), 249–266. DOI: 10.1002/aaai.12053.</p>
+    <p><a href="https://doi.org/10.1002/aaai.12053" target="_blank" rel="noopener">https://doi.org/10.1002/aaai.12053</a> ｜ 开放全文：<a href="https://arxiv.org/abs/2008.08548" target="_blank" rel="noopener">arXiv:2008.08548</a></p>
+  </div>
+  </section>
+
+</main>
+
+<footer><div class="wrap">硕士生课程《人工智能数学方法（第三季）》· 第四讲 部分可观测决策与 POMDP · 2026年</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+function readMatrix(tableId){
+  const rows=[...$(tableId).querySelectorAll('tr')].slice(1);
+  return rows.map(tr=>[...tr.querySelectorAll('input')].map(inp=>{let v=parseFloat(inp.value);return isNaN(v)||v<0?0:v;}));
+}
+function normalizeRows(P){return P.map(row=>{const s=row.reduce((a,b)=>a+b,0);return s>0?row.map(x=>x/s):row.map(()=>1/row.length);});}
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target);}});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+/* 兜底：跳转锚点或页面内程序化滚动时，也保证内容不会停在透明状态 */
+function sweepReveal(){
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el=>{
+    const r=el.getBoundingClientRect();
+    if(r.top<innerHeight*1.1&&r.bottom>-80) el.classList.add('visible');
+  });
+}
+window.addEventListener('scroll',sweepReveal,{passive:true});
+window.addEventListener('resize',sweepReveal);
+window.addEventListener('hashchange',()=>setTimeout(sweepReveal,260));
+setTimeout(sweepReveal,900);
+
+/* 演示 1：HMM 前向 */
+const HMM={pi:[0.6,0.4],A:[[0.7,0.3],[0.4,0.6]],B:[[0.2,0.8],[0.9,0.1]],O:[0,1,0],obsName:['带伞','不带伞'],states:['晴','雨'],alpha:null,k:0,timer:null};
+function hmmModel(){HMM.A=normalizeRows(readMatrix('hmmA'));HMM.B=normalizeRows(readMatrix('hmmB'));}
+function hmmRenderObs(){$('hmmObs').innerHTML=HMM.O.map((o,i)=>`<span class="obs-chip ${i<HMM.k?'active':''}">${HMM.obsName[o]}</span>`).join(' → ');}
+function hmmStep(){
+  if(HMM.k>=3)return;hmmModel();
+  if(HMM.k===0){HMM.alpha=HMM.pi.map((p,i)=>p*HMM.B[i][HMM.O[0]]);}
+  else{const t=HMM.k;
+    HMM.alpha=HMM.alpha.map((_,j)=>{const sum=HMM.alpha.reduce((s,a,i)=>s+a*HMM.A[i][j],0);return HMM.B[j][HMM.O[t]]*sum;});}
+  HMM.k++;hmmRender();
+}
+function hmmRender(){
+  hmmRenderObs();$('hmmN').textContent=HMM.k;
+  for(let i=0;i<2;i++)for(let t=1;t<=3;t++){const cell=$(`hmm${i}_${t}`);cell.textContent=HMM.k>=t?HMM.alpha[i].toFixed(4):'—';}
+  const box=$('hmmResult');const ana=$('hmmAnalyze');
+  if(HMM.k>=3){const p=HMM.alpha.reduce((a,b)=>a+b,0);
+    box.innerHTML='递推完成：$P(O\\mid\\lambda)=\\sum_i\\alpha_3(i)='+p.toFixed(6)+'$，即该观测序列在当前模型下出现的概率。';
+    const post=HMM.alpha.map(v=>v/p);const top=post[0]>=post[1]?0:1;
+    ana.innerHTML=`数据解读：第三步归一化后验 $P(\\text{晴}\\mid O)=${post[0].toFixed(3)}$，$P(\\text{雨}\\mid O)=${post[1].toFixed(3)}$，当前最可能天气为 <b>${HMM.states[top]}</b>。序列似然 $P(O|\\lambda)=${p.toFixed(6)}$ 是把各状态前向概率相加的结果；发射矩阵 $B$ 中“雨天带伞”似然越高，带伞观测越偏向雨天。可修改 $A$、$B$ 元素后重置递推，观察后验归属与序列概率的变化。`;
+    if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([box,ana]);}catch(e){} }}
+  else{box.textContent='递推完成后，P(O|λ) 等于各状态第三步前向概率之和。';ana.innerHTML='完成三步递推后，这里给出归一化后验与最可能天气解读。';}
+}
+$('hmmStep').onclick=hmmStep;
+$('hmmAuto').onclick=()=>{if(HMM.timer){clearInterval(HMM.timer);HMM.timer=null;$('hmmAuto').textContent='自动递推';return;}
+  $('hmmAuto').textContent='暂停';HMM.timer=setInterval(()=>{if(HMM.k>=3){clearInterval(HMM.timer);HMM.timer=null;$('hmmAuto').textContent='自动递推';return;}hmmStep();},700);};
+$('hmmReset').onclick=()=>{clearInterval(HMM.timer);HMM.timer=null;$('hmmAuto').textContent='自动递推';HMM.alpha=null;HMM.k=0;hmmRender();};
+hmmRender();
+
+/* 演示 2：Viterbi */
+const VT={pi:[0.6,0.4],A:[[0.7,0.3],[0.4,0.6]],B:[[0.2,0.8],[0.9,0.1]],O:[0,1,0],obsName:['带伞','不带伞'],states:['晴','雨'],delta:[],psi:[],k:0,timer:null};
+function vtRenderObs(){$('vtObs').innerHTML=VT.O.map((o,i)=>`<span class="obs-chip ${i<VT.k?'active':''}">${VT.obsName[o]}</span>`).join(' → ');}
+function vtStep(){
+  if(VT.k>=3)return;
+  if(VT.k===0){VT.delta[0]=VT.pi.map((p,i)=>p*VT.B[i][VT.O[0]]);VT.psi[0]=[-1,-1];}
+  else{const t=VT.k;VT.delta[t]=[];VT.psi[t]=[];
+    for(let j=0;j<2;j++){let best=-1,bi=-1;
+      for(let i=0;i<2;i++){const v=VT.delta[t-1][i]*VT.A[i][j];if(v>best){best=v;bi=i;}}
+      VT.delta[t][j]=VT.B[j][VT.O[t]]*best;VT.psi[t][j]=bi;}}
+  VT.k++;vtRender();
+}
+function vtRender(){
+  vtRenderObs();$('vtN').textContent=VT.k;
+  for(let i=0;i<2;i++)for(let t=1;t<=3;t++){const cell=$(`vt${i}_${t}`);
+    if(VT.k>=t){const d=VT.delta[t-1][i].toFixed(5);const ps=VT.psi[t-1][i];
+      cell.textContent=t===1?d:`${d} ← ${ps<0?'—':VT.states[ps]}`;}
+    else cell.textContent='—';}
+  const box=$('vtResult');
+  if(VT.k>=3){let last=VT.delta[2][0]>VT.delta[2][1]?0:1;const path=[last];
+    for(let t=2;t>=1;t--){last=VT.psi[t][last];path.unshift(last);}
+    const txt=path.map(i=>VT.states[i]).join(' → ');
+    box.innerHTML='回溯得到最可能隐状态路径：<b>'+txt+'</b>（对应观测：'+VT.O.map(o=>VT.obsName[o]).join(' → ')+'）。';
+    const d3=VT.delta[2];const s=d3[0]+d3[1];const share=d3.map(v=>v/s);const ratio=Math.max(...d3)/Math.min(...d3);
+    $('vtAnalyze').innerHTML=`数据解读：末步两条路径概率 $\\delta_3(晴)=${d3[0].toExponential(2)}$，$\\delta_3(雨)=${d3[1].toExponential(2)}$，归一化占比 ${share.map(x=>x.toFixed(3)).join(' / ')}，最优路径概率约为次优的 <b>${ratio.toFixed(2)}</b> 倍。倍数越大，解码结论越“确定”；若两者接近，则观测对隐状态的区分力弱，需更多证据才能稳定判断。`;
+    if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([$('vtAnalyze')]);}catch(e){} }}
+  else{box.textContent='递推完成后，从 δ3 最大的状态出发，沿 ψ 指针回溯即得最优隐状态序列。';$('vtAnalyze').innerHTML='完成三步递推后，这里比较最优与次优路径的概率差距。';}
+}
+$('vtStep').onclick=vtStep;
+$('vtAuto').onclick=()=>{if(VT.timer){clearInterval(VT.timer);VT.timer=null;$('vtAuto').textContent='自动递推';return;}
+  $('vtAuto').textContent='暂停';VT.timer=setInterval(()=>{if(VT.k>=3){clearInterval(VT.timer);VT.timer=null;$('vtAuto').textContent='自动递推';return;}vtStep();},700);};
+$('vtReset').onclick=()=>{clearInterval(VT.timer);VT.timer=null;$('vtAuto').textContent='自动递推';VT.delta=[];VT.psi=[];VT.k=0;vtRender();};
+vtRender();
+
+/* 演示 3：机器人定位 */
+const RO={colors:['绿','红','绿','红','绿'],b:new Array(5).fill(0.2),n:0};
+function roParams(){const m=parseFloat($('roMatch').value)||0.7,r=parseFloat($('roRight').value)||0.8;
+  return {match:m,miss:1-m,right:r,stay:0.1,left:Math.max(0,1-r-0.1)};}
+function roRender(){
+  const row=$('roRow');row.innerHTML='';
+  RO.b.forEach((p,x)=>{const div=document.createElement('div');div.className='ro-cell';
+    const colorDot=RO.colors[x]==='绿'?'#2c8a8a':'#c0392b';
+    div.innerHTML=`<div class="color" style="color:${colorDot}">${RO.colors[x]}</div>
+      <div class="bar-bg"><div class="bar" style="width:${(p*100).toFixed(1)}%"></div></div>
+      <div class="p">${p.toFixed(3)}</div>`;
+    row.appendChild(div);});
+  $('roN').textContent=RO.n;
+  const ana=$('roAnalyze');
+  if(ana){
+    const top=RO.b.indexOf(Math.max(...RO.b));
+    const H=-RO.b.reduce((s,p)=>p>1e-9?s+p*Math.log(p):s,0);
+    const hMax=Math.log(5);
+    ana.innerHTML=`数据解读：更新 <b>${RO.n}</b> 次后，置信度峰值在 <b>房间 ${top+1}（${RO.colors[top]}）</b>，该处概率 ${RO.b[top].toFixed(3)}；信念熵 $H=${H.toFixed(3)}$（最大 $\\ln5=${hMax.toFixed(3)}$），熵越低定位越集中。运动预测会把概率摊开（熵上升），观测更新按颜色匹配似然把概率收回匹配房间（熵下降）。观测匹配似然越低，单次观测修正越弱；多次“移动—观测”交替后，置信度才会收敛到真实位置附近。`;
+    if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([ana]);}catch(e){} }
+  }
+}
+function roPredict(){
+  const pr=roParams();const nb=new Array(5).fill(0);
+  for(let x=0;x<5;x++){const moves=[[x-1,pr.left],[x,pr.stay],[x+1,pr.right]];
+    for(const[nx,p]of moves){if(nx>=0&&nx<5)nb[nx]+=RO.b[x]*p;else nb[x]+=RO.b[x]*p;}}
+  RO.b=nb;RO.n++;roRender();
+}
+function roSense(color){
+  const pr=roParams();
+  const nb=RO.b.map((v,x)=>v*(RO.colors[x]===color?pr.match:pr.miss));
+  const s=nb.reduce((a,c)=>a+c,0);RO.b=nb.map(v=>v/s);RO.n++;roRender();
+}
+$('roMove').onclick=roPredict;
+$('roSenseG').onclick=()=>roSense('绿');
+$('roSenseR').onclick=()=>roSense('红');
+$('roReset').onclick=()=>{RO.b=new Array(5).fill(0.2);RO.n=0;roRender();};
+roRender();
+
+/* 演示 4：POMDP 信念更新 */
+function ptRead(){
+  const g=(id)=>parseFloat($(id).value)||0;
+  const row=(x,y)=>{const s=g(x)+g(y);return s>0?[g(x)/s,g(y)/s]:[0.5,0.5];};
+  const a1=[row('pA1AA','pA1AB'),row('pA1BA','pA1BB')];
+  const a2=[row('pA2AA','pA2AB'),row('pA2BA','pA2BB')];
+  const z1A=g('pZ1A'),z1B=g('pZ1B'),z2A=g('pZ2A'),z2B=g('pZ2B');
+  return {PT:{a1,a2},PZ:{
+    a1:{o1:[z1A,z1B],o2:[1-z1A,1-z1B]},
+    a2:{o1:[z2A,z2B],o2:[1-z2A,1-z2B]}
+  }};
+}
+let PB=[0.5,0.5], pStep=0, pCurA='a1', pCurO='o1';
+function pRender(){
+  $('barA').style.width=(PB[0]*100)+'%';$('valA').textContent=PB[0].toFixed(3);
+  $('barB').style.width=(PB[1]*100)+'%';$('valB').textContent=PB[1].toFixed(3);
+  $('pStepNo').textContent=pStep;
+}
+$('pA1').onclick=()=>{pCurA='a1';$('pA1').classList.add('sel');$('pA2').classList.remove('sel');};
+$('pA2').onclick=()=>{pCurA='a2';$('pA2').classList.add('sel');$('pA1').classList.remove('sel');};
+$('pO1').onclick=()=>{pCurO='o1';$('pO1').classList.add('sel');$('pO2').classList.remove('sel');};
+$('pO2').onclick=()=>{pCurO='o2';$('pO2').classList.add('sel');$('pO1').classList.remove('sel');};
+$('pStep').onclick=()=>{
+  const {PT:PTr,PZ:PZr}=ptRead();
+  const pred=[0,0];
+  for(let s=0;s<2;s++)for(let sp=0;sp<2;sp++)pred[sp]+=PTr[pCurA][s][sp]*PB[s];
+  const lik=PZr[pCurA][pCurO];
+  const w=[pred[0]*lik[0],pred[1]*lik[1]];
+  const norm=w[0]+w[1];
+  PB=[w[0]/norm,w[1]/norm];pStep++;
+  $('predA').textContent=pred[0].toFixed(3);$('predB').textContent=pred[1].toFixed(3);
+  $('normP').textContent=norm.toFixed(3);
+  $('pLog').innerHTML=`动作 <b>${pCurA}</b>，观测 <b>${pCurO}</b>：预测 b̃=(${pred[0].toFixed(3)}, ${pred[1].toFixed(3)})，似然加权归一化后后验 b=(${PB[0].toFixed(3)}, ${PB[1].toFixed(3)})。`;
+  const ana=$('pAnalyze');
+  const top=PB[0]>=PB[1]?'A':'B';
+  const gap=Math.abs(PB[0]-PB[1]);
+  ana.innerHTML=`数据解读：第 ${pStep} 步后信念 $b=(${PB[0].toFixed(3)}, ${PB[1].toFixed(3)})$，偏向状态 <b>${top}</b>，两状态概率差 ${gap.toFixed(3)}。预测步按动作 ${pCurA} 的转移矩阵把信念向前推进；观测步再用该动作下的发射似然加权并归一化。不同动作会诱导不同的后继状态分布，因此在 POMDP 中“选动作”不仅影响即时奖励，也影响未来能获得什么观测、信念如何演化——这是 POMDP 决策区别于普通 MDP 的核心。`;
+  pRender();
+};
+$('pReset').onclick=()=>{PB=[0.5,0.5];pStep=0;$('predA').textContent='—';$('predB').textContent='—';$('normP').textContent='—';$('pLog').textContent='选择动作与观测后，点击“执行一步更新”。';$('pAnalyze').innerHTML='重置后这里判断信念偏向与动作/观测的作用。';pRender();};
+pRender();
+
+/* 演示 5：三病共症 · 问诊贝叶斯更新 */
+const DOC={names:['普通感冒','流感','支原体肺炎'],short:['感冒','流感','肺炎'],
+  cols:['#4a90d9','#c0392b','#2c8a8a'],
+  syms:['低热','干咳','肌肉酸痛','鼻塞流涕','气促'],
+  b:[0.5,0.3,0.2],hist:[[0.5,0.3,0.2]],ev:[],autoTimer:null};
+
+function docPrior(){
+  const v=[0,1,2].map(i=>{const x=parseFloat($('docPrior'+i).value);return isNaN(x)||x<0?0:x;});
+  const t=v.reduce((a,c)=>a+c,0);
+  return t>0?v.map(x=>x/t):[1/3,1/3,1/3];
+}
+function docLik(r){
+  return [0,1,2].map(c=>{const x=parseFloat($('docL'+r+c).value);return isNaN(x)||x<0?0:x;});
+}
+function docEntropy(b){
+  return -b.reduce((s,p)=>p>1e-9?s+p*Math.log(p):s,0);
+}
+function docKL(b1,b0){
+  return b1.reduce((s,p,i)=>p>1e-9?s+p*Math.log(p/(b0[i]>1e-9?b0[i]:1e-9)):s,0);
+}
+function docUpdate(r,silent){
+  if(r<0||r>4)return;
+  const lik=docLik(r);
+  const w=DOC.b.map((v,i)=>v*lik[i]);
+  const norm=w.reduce((a,c)=>a+c,0);
+  if(norm<=0){$('docLog').innerHTML='当前似然全为 0，无法归一化：请调大该症状在至少一种疾病下的似然值。';return;}
+  const nb=w.map(v=>v/norm);
+  DOC.ev.push({r:r,lik:lik,w:w,norm:norm,before:DOC.b.slice(),after:nb.slice(),H0:docEntropy(DOC.b),H1:docEntropy(nb)});
+  DOC.b=nb;DOC.hist.push(nb.slice());
+  if(!silent)docRender();
+}
+function docUndo(){
+  if(!DOC.ev.length)return;
+  DOC.ev.pop();DOC.hist.pop();
+  DOC.b=DOC.hist[DOC.hist.length-1].slice();
+  docRender();
+}
+function docReset(){
+  if(DOC.autoTimer){clearInterval(DOC.autoTimer);DOC.autoTimer=null;$('docAuto').textContent='自动演示：低热 → 干咳 → 气促';}
+  DOC.b=docPrior();DOC.hist=[DOC.b.slice()];DOC.ev=[];
+  docRender();
+}
+function docDrawTrend(){
+  const cv=$('docTrend');if(!cv)return;
+  const g2=cv.getContext('2d'),W=cv.width,H=cv.height;
+  g2.clearRect(0,0,W,H);
+  const xL=58,xR=W-24,yB=H-46,yT=42;
+  const n=Math.max(4,DOC.hist.length-1);
+  const X=i=>xL+(xR-xL)*(i/n);
+  const Y=p=>yB-(yB-yT)*p;
+  /* 网格与刻度 */
+  g2.strokeStyle='#e8eff6';g2.lineWidth=1;
+  [0,0.25,0.5,0.75,1].forEach(p=>{
+    g2.beginPath();g2.moveTo(xL,Y(p));g2.lineTo(xR,Y(p));g2.stroke();
+    g2.fillStyle='#6b7f93';g2.font='12px sans-serif';g2.textAlign='right';
+    g2.fillText(p.toFixed(2),xL-8,Y(p)+4);
+  });
+  g2.strokeStyle='#c9d6e2';g2.lineWidth=1.4;
+  g2.beginPath();g2.moveTo(xL,yT-8);g2.lineTo(xL,yB);g2.lineTo(xR,yB);g2.stroke();
+  g2.fillStyle='#51647a';g2.font='12px sans-serif';g2.textAlign='center';
+  for(let i=0;i<=n;i++){
+    g2.fillText(String(i),X(i),yB+18);
+    if(i%1===0){g2.strokeStyle='#eef4f9';g2.beginPath();g2.moveTo(X(i),yT-8);g2.lineTo(X(i),yB);g2.stroke();}
+  }
+  g2.textAlign='left';g2.fillStyle='#1d4f86';g2.font='700 12.5px sans-serif';
+  g2.fillText('信念概率 b(s)',10,yT-16);
+  g2.textAlign='right';g2.fillText('证据条数',xR,yB+38);
+  /* 三条轨迹 */
+  DOC.cols.forEach((c,k)=>{
+    g2.strokeStyle=c;g2.lineWidth=2.4;g2.beginPath();
+    DOC.hist.forEach((b,i)=>{const x=X(i),y=Y(b[k]);i?g2.lineTo(x,y):g2.moveTo(x,y);});
+    g2.stroke();
+    DOC.hist.forEach((b,i)=>{
+      g2.fillStyle=c;g2.beginPath();g2.arc(X(i),Y(b[k]),i===DOC.hist.length-1?4.6:3,0,Math.PI*2);g2.fill();
+    });
+  });
+  /* 图例 */
+  DOC.names.forEach((nm,k)=>{
+    const lx=xR-196+ (k%2)*0, ly=yT-16+k*0;
+  });
+  let lx=xR-250,ly=yT-18;
+  DOC.names.forEach((nm,k)=>{
+    g2.fillStyle=DOC.cols[k];g2.fillRect(lx,ly-8,16,4);
+    g2.fillStyle='#3d5568';g2.font='12px sans-serif';g2.textAlign='left';
+    g2.fillText(nm,lx+21,ly-2);
+    lx+=Math.max(74,nm.length*13+30);
+  });
+  /* 50% 参考虚线 */
+  g2.strokeStyle='#b7c6d3';g2.setLineDash([4,4]);g2.lineWidth=1;
+  g2.beginPath();g2.moveTo(xL,Y(0.5));g2.lineTo(xR,Y(0.5));g2.stroke();g2.setLineDash([]);
+  g2.fillStyle='#8fa3b5';g2.font='11.5px sans-serif';g2.textAlign='left';
+  g2.fillText('0.50（与次优持平）',xL+6,Y(0.5)-6);
+}
+function docRender(){
+  $('docN').textContent=DOC.ev.length;
+  for(let i=0;i<3;i++){
+    const bar=$('docBar'+i),val=$('docVal'+i);
+    if(bar){bar.style.width=(DOC.b[i]*100).toFixed(1)+'%';bar.style.background=DOC.cols[i];}
+    if(val)val.textContent=DOC.b[i].toFixed(3);
+  }
+  docDrawTrend();
+  const order=[0,1,2].slice().sort((x,y)=>DOC.b[y]-DOC.b[x]);
+  const top=order[0],second=order[1];
+  const gap=DOC.b[top]-DOC.b[second];
+  const H=docEntropy(DOC.b);
+  const chain=DOC.ev.length?DOC.ev.map(e=>DOC.syms[e.r]).join(' → '):'（暂无）';
+  $('docLog').innerHTML=DOC.ev.length
+    ? '证据链：<b>'+chain+'</b>。当前信念：感冒 '+DOC.b[0].toFixed(3)+'，流感 '+DOC.b[1].toFixed(3)+'，肺炎 '+DOC.b[2].toFixed(3)+'；最可能是 <b>'+DOC.names[top]+'</b>，与次优相差 '+gap.toFixed(3)+'。'
+    : '问诊还没开始：先验来自人群患病率。三条彩线是三种病的信念轨迹，横轴是证据条数，纵轴是概率。';
+
+  const ana=$('docAnalyze');
+  if(!ana)return;
+  if(!DOC.ev.length){
+    ana.innerHTML='当前只有先验 $b_0=('+DOC.b.map(x=>x.toFixed(2)).join(',\\;')+')$。<b>先验本身就已经不平衡</b>：在社区门诊里普通感冒最常见，所以任何一条证据都要先乘上这个起点，才谈得上“改变判断”。先点一个症状试试。';
+  }else{
+    const e=DOC.ev[DOC.ev.length-1];
+    const lr=DOC.b[top]/(DOC.b[second]||1e-9);
+    const info=docKL(DOC.b,e.before);
+    const conf=DOC.b[top];
+    let advice,act;
+    if(conf>=0.85){
+      advice='把握度已达 <b>'+(conf*100).toFixed(1)+'%</b>，与次优差距 '+gap.toFixed(3)+'，可以按 <b>'+DOC.names[top]+'</b> 给出处理建议，不必再为区分而做更多检查。';
+      act='决策已收敛：此时继续做检查的收益有限，符合 POMDP“信息价值低于成本就停手”的停止规则。';
+    }else if(conf>=0.60){
+      advice='把握度 '+(conf*100).toFixed(1)+'%，只能说<b>倾向</b> '+DOC.names[top]+'。再补一个高区分度观测（例如“气促”查胸片、流感做抗原）通常能跨过 0.85。';
+      act='仍在“值得再观测一轮”的区间：一条检查的信息价值很可能高于它的成本。';
+    }else{
+      advice='把握度只有 '+(conf*100).toFixed(1)+'%，三种病几乎拉不开——<b>这正是症状高度重叠的后果</b>。此时最该做的不是猜，而是追加一次<b>高信息量</b>的观测（抗原检测 / 胸片 / 血常规）。';
+      act='这是“先花低成本观测把信念拉开，再做高成本治疗决策”的典型决策点。';
+    }
+    ana.innerHTML=
+      '<b>本步更新（观测：'+DOC.syms[e.r]+'）</b>：未归一化权重 '
+      +'$\\tilde b=('+e.w.map(x=>x.toFixed(4)).join(',\\;')+')$，归一化常数 $\\Pr(o\\mid b)='
+      +e.norm.toFixed(4)+'$，后验 $b\'=('+DOC.b.map(x=>x.toFixed(3)).join(',\\;')+')$。'
+      +'<br><b>似然比读法</b>：本症状在 '+DOC.names[top]+' 与 '+DOC.names[second]+' 下的似然为 '
+      +e.lik[top].toFixed(2)+' : '+e.lik[second].toFixed(2)+'，似然比 '+lr.toFixed(2)
+      +'，两者后验之比由 '+(e.before[top]/Math.max(e.before[second],1e-9)).toFixed(2)+' 变为 '+lr.toFixed(2)+'。'
+      +'<br><b>不确定性</b>：信念熵 $H='+e.H0.toFixed(3)+'\\to '+e.H1.toFixed(3)+'$（均匀分布时最大 $\\ln 3=1.099$），'
+      +'本步信息增益 $D_{\\mathrm{KL}}(b\'\\,\\|\\,b)='+info.toFixed(4)+'$ 奈特——<b>这就是这条证据“值多少钱”的定量度量</b>。'
+      +'<br><b>是否继续检查</b>：'+advice+'<br>'+act
+      +'<br><span style="color:#6b7f93">对照实验：把“肌肉酸痛”在流感下的似然从 0.75 调到 0.45，再重放同一条证据链，会看到曲线拉得更慢——似然越接近，单条证据的信息量越小，这就是“症状相似”在数学上的代价。</span>';
+  }
+  if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([ana,$('docLog')]);}catch(ex){} }
+}
+for(let i=0;i<5;i++){const btn=$('docSym'+i);if(btn)btn.onclick=()=>docUpdate(i);}
+if($('docUndo'))$('docUndo').onclick=docUndo;
+if($('docReset'))$('docReset').onclick=docReset;
+if($('docAuto'))$('docAuto').onclick=function(){
+  if(DOC.autoTimer){clearInterval(DOC.autoTimer);DOC.autoTimer=null;this.textContent='自动演示：低热 → 干咳 → 气促';return;}
+  docReset();
+  const seq=[0,1,4];let k=0;
+  this.textContent='暂停自动演示 ⏸';
+  const self=this;
+  DOC.autoTimer=setInterval(()=>{
+    if(k>=seq.length){clearInterval(DOC.autoTimer);DOC.autoTimer=null;self.textContent='自动演示：低热 → 干咳 → 气促';return;}
+    docUpdate(seq[k++]);
+  },1100);
+};
+[0,1,2].forEach(i=>{const el=$('docPrior'+i);if(el)el.oninput=()=>{if(!DOC.ev.length){DOC.b=docPrior();DOC.hist=[DOC.b.slice()];docRender();}};});
+DOC.b=docPrior();DOC.hist=[DOC.b.slice()];
+docRender();
+
+/* 演示 6：对话意图跟踪（含信念轨迹可视化） */
+const UT={b:[1/3,1/3,1/3],n:0,names:['订票','退票','查询'],kws:['机票','退','几点'],
+  cols:['#4a90d9','#c0392b','#d99a4a'],hist:[[1/3,1/3,1/3]],ev:[],autoTimer:null,lastW:null,lastNorm:0,lastLR:null};
+function utLikMatrix(){return [[parseFloat($('utL00').value)||0,parseFloat($('utL01').value)||0,parseFloat($('utL02').value)||0],
+  [parseFloat($('utL10').value)||0,parseFloat($('utL11').value)||0,parseFloat($('utL12').value)||0],
+  [parseFloat($('utL20').value)||0,parseFloat($('utL21').value)||0,parseFloat($('utL22').value)||0]];}
+function utEntropy(b){return -b.reduce((s,p)=>p>1e-9?s+p*Math.log(p):s,0);}
+function utUpdate(i){
+  const lik=utLikMatrix()[i];
+  const w=UT.b.map((v,k)=>v*lik[k]);
+  const norm=w.reduce((a,c)=>a+c,0);
+  if(norm<=0){$('utLog').innerHTML='该关键词在三种意图下的似然全为 0，无法归一化，请修改似然表。';return;}
+  const before=UT.b.slice();
+  const nb=w.map(v=>v/norm);
+  UT.lastW=w;UT.lastNorm=norm;UT.lastLR=lik.slice();
+  UT.ev.push({i:i,before:before,after:nb.slice(),w:w,norm:norm,H0:utEntropy(before),H1:utEntropy(nb)});
+  UT.b=nb;UT.hist.push(nb.slice());UT.n++;
+  utRender();
+}
+function utUndo(){
+  if(!UT.ev.length)return;
+  UT.ev.pop();UT.hist.pop();UT.n--;
+  UT.b=UT.hist[UT.hist.length-1].slice();
+  utRender();
+}
+function utResetAll(){
+  if(UT.autoTimer){clearInterval(UT.autoTimer);UT.autoTimer=null;const a=$('utAuto');if(a)a.textContent='自动演示：机票 → 退 → 几点';}
+  UT.b=[1/3,1/3,1/3];UT.hist=[[1/3,1/3,1/3]];UT.ev=[];UT.n=0;
+  utRender();
+}
+function utDrawTrend(){
+  const cv=$('utTrend');if(!cv)return;
+  const g2=cv.getContext('2d'),W=cv.width,H=cv.height;
+  g2.clearRect(0,0,W,H);
+  const xL=58,xR=W-24,yB=H-48,yT=46;
+  const n=Math.max(4,UT.hist.length-1);
+  const X=i=>xL+(xR-xL)*(i/n);
+  const Y=p=>yB-(yB-yT)*p;
+  g2.strokeStyle='#e8eff6';g2.lineWidth=1;
+  [0,0.25,0.5,0.75,1].forEach(p=>{
+    g2.beginPath();g2.moveTo(xL,Y(p));g2.lineTo(xR,Y(p));g2.stroke();
+    g2.fillStyle='#6b7f93';g2.font='12px sans-serif';g2.textAlign='right';
+    g2.fillText(p.toFixed(2),xL-8,Y(p)+4);
+  });
+  g2.strokeStyle='#c9d6e2';g2.lineWidth=1.4;
+  g2.beginPath();g2.moveTo(xL,yT-8);g2.lineTo(xL,yB);g2.lineTo(xR,yB);g2.stroke();
+  g2.fillStyle='#51647a';g2.font='12px sans-serif';g2.textAlign='center';
+  for(let i=0;i<=n;i++)g2.fillText(String(i),X(i),yB+18);
+  g2.textAlign='left';g2.fillStyle='#1d4f86';g2.font='700 12.5px sans-serif';
+  g2.fillText('意图概率 b(s)',10,yT-18);
+  g2.textAlign='right';g2.fillText('对话轮次（关键词数）',xR,yB+38);
+  /* 1/3 参考线 */
+  g2.strokeStyle='#b7c6d3';g2.setLineDash([4,4]);g2.lineWidth=1;
+  g2.beginPath();g2.moveTo(xL,Y(1/3));g2.lineTo(xR,Y(1/3));g2.stroke();g2.setLineDash([]);
+  g2.fillStyle='#8fa3b5';g2.font='11.5px sans-serif';g2.textAlign='left';
+  g2.fillText('1/3（三者等可能）',xL+6,Y(1/3)-6);
+  /* 归一化熵曲线（虚线） */
+  g2.strokeStyle='#8e9bb0';g2.setLineDash([6,4]);g2.lineWidth=1.8;g2.beginPath();
+  UT.hist.forEach((b,i)=>{const h=utEntropy(b)/Math.log(3);const x=X(i),y=Y(h);i?g2.lineTo(x,y):g2.moveTo(x,y);});
+  g2.stroke();g2.setLineDash([]);
+  /* 三条信念线 */
+  UT.cols.forEach((c,k)=>{
+    g2.strokeStyle=c;g2.lineWidth=2.4;g2.beginPath();
+    UT.hist.forEach((b,i)=>{const x=X(i),y=Y(b[k]);i?g2.lineTo(x,y):g2.moveTo(x,y);});
+    g2.stroke();
+    UT.hist.forEach((b,i)=>{
+      g2.fillStyle=c;g2.beginPath();g2.arc(X(i),Y(b[k]),i===UT.hist.length-1?4.6:3,0,Math.PI*2);g2.fill();
+    });
+  });
+  /* 图例 */
+  let lx=xR-330,ly=yT-18;
+  UT.names.forEach((nm,k)=>{
+    g2.fillStyle=UT.cols[k];g2.fillRect(lx,ly-8,16,4);
+    g2.fillStyle='#3d5568';g2.font='12px sans-serif';g2.textAlign='left';
+    g2.fillText(nm,lx+21,ly-2);
+    lx+=Math.max(60,nm.length*13+26);
+  });
+  g2.strokeStyle='#8e9bb0';g2.setLineDash([6,4]);g2.lineWidth=1.8;
+  g2.beginPath();g2.moveTo(lx,ly-8);g2.lineTo(lx+16,ly-8);g2.stroke();g2.setLineDash([]);
+  g2.fillStyle='#3d5568';g2.fillText('熵/ln3',lx+21,ly-2);
+}
+function utRender(){
+  $('utN').textContent=UT.n;
+  let top=0;for(let k=1;k<3;k++)if(UT.b[k]>UT.b[top])top=k;
+  const sorted=[...UT.b].sort((a,b)=>b-a);
+  for(let k=0;k<3;k++){
+    $('utBar'+k).style.width=(UT.b[k]*100).toFixed(1)+'%';
+    $('utBar'+k).style.background=UT.cols[k];
+    $('utVal'+k).textContent=UT.b[k].toFixed(3);
+  }
+  utDrawTrend();
+  const gap=sorted[0]-sorted[1];
+  const chain=UT.ev.length?UT.ev.map(e=>'“'+UT.kws[e.i]+'”').join(' → '):'（暂无）';
+  $('utLog').innerHTML=UT.ev.length
+    ? '对话证据链：<b>'+chain+'</b>。当前意图信念：订票 '+UT.b[0].toFixed(3)+'、退票 '+UT.b[1].toFixed(3)+'、查询 '+UT.b[2].toFixed(3)+'；最可能意图 <b>'+UT.names[top]+'</b>，与次优相差 '+gap.toFixed(3)+'。'
+    : '还没收到关键词：三种意图等概率。灰虚线是归一化熵，越贴近 1 表示越分不清，越贴近 0 表示越确定。';
+
+  const ana=$('utAnalyze');
+  if(!ana)return;
+  const H=utEntropy(UT.b),hMax=Math.log(3),hN=H/hMax;
+  if(!UT.ev.length){
+    ana.innerHTML='起始信念 $b_0=(1/3,1/3,1/3)$，熵 $H=\\ln 3=1.099$（已归一化为 1.00，最不确定）。此时系统任何“直接执行”的动作都接近盲猜，最优策略通常是<b>先问一句</b>。';
+  }else{
+    const e=UT.ev[UT.ev.length-1];
+    const lrTop=e.w.slice().sort((a,b)=>b-a);
+    const lrRatio=(e.w[top]+1e-9)/(Math.max(...e.w.filter((_,k)=>k!==top))+1e-9);
+    const info=H<e.H0?e.H0-H:0;
+    let act,why;
+    if(UT.b[top]>=0.85&&gap>=0.5){
+      act='直接执行「'+UT.names[top]+'」流程';
+      why='最优意图已足够确定（'+(UT.b[top]*100).toFixed(1)+'%），继续追问的边际信息增益低于打扰用户的成本。';
+    }else if(UT.b[top]>=0.6){
+      act='给出「'+UT.names[top]+'」的初步答复，并顺带一句确认';
+      why='把握度中等（'+(UT.b[top]*100).toFixed(1)+'%），用一句话确认比整轮追问更省成本。';
+    }else{
+      act='主动追问（例如“您是想订票还是退票？”）';
+      why='三种意图仍接近并列（最优 '+(UT.b[top]*100).toFixed(1)+'%，与次优差 '+gap.toFixed(3)+'），执行错流程的返工代价高于一次追问。';
+    }
+    ana.innerHTML=
+      '<b>本步更新（关键词：「'+UT.kws[e.i]+'」）</b>：未归一化权重 $\\tilde b=('+e.w.map(x=>x.toFixed(3)).join(',\\;')+')$，'
+      +'归一化常数 $\\Pr(\\text{关键词}\\mid b)='+e.norm.toFixed(3)+'$，后验 $b\'=('+UT.b.map(x=>x.toFixed(3)).join(',\\;')+')$。'
+      +'<br><b>似然比读法</b>：该关键词在“'+UT.names[top]+'”与次优意图下的似然比为 '+lrRatio.toFixed(2)
+      +'，所以两者后验之比按同一倍数放大/缩小——关键词越“专一”，一次就能拉开差距；“机票”这类词在订票与查询下都可能出现，似然相近，信息量自然小。'
+      +'<br><b>不确定性</b>：信念熵 $H='+e.H0.toFixed(3)+'\\to '+e.H1.toFixed(3)+'$（最大 $\\ln3=1.099$），归一化熵 $H/\\ln3='+hN.toFixed(2)+'$，本步信息增益 '+info.toFixed(4)+' 奈特。'
+      +'<br><b>该做什么动作</b>：'+act+'——'+why
+      +'<br><span style="color:#6b7f93">对照实验：把“机票”在“查询”下的似然从 0.2 调到 0.6，再重放同一条对话，会看到曲线更难分开：<b>似然矩阵越“糊”，越要靠更多轮观测</b>，这也是对话系统要做主动澄清的根本原因。</span>';
+  }
+  if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([ana,$('utLog')]);}catch(ex){} }
+}
+$('utKw0').onclick=()=>utUpdate(0);
+$('utKw1').onclick=()=>utUpdate(1);
+$('utKw2').onclick=()=>utUpdate(2);
+if($('utUndo'))$('utUndo').onclick=utUndo;
+if($('utReset'))$('utReset').onclick=utResetAll;
+if($('utAuto'))$('utAuto').onclick=function(){
+  if(UT.autoTimer){clearInterval(UT.autoTimer);UT.autoTimer=null;this.textContent='自动演示：机票 → 退 → 几点';return;}
+  utResetAll();
+  const seq=[0,1,2];let k=0;const self=this;
+  self.textContent='暂停自动演示 ⏸';
+  UT.autoTimer=setInterval(()=>{
+    if(k>=seq.length){clearInterval(UT.autoTimer);UT.autoTimer=null;self.textContent='自动演示：机票 → 退 → 几点';return;}
+    utUpdate(seq[k++]);
+  },1100);
+};
+utRender();
+
+/* 演示 7：电商库存监控 · 观测动作与补货动作的权衡 */
+const IV={prior:0.55,b:0.55,hist:[0.55],trueOk:1,n:0,cost:0,dec:0,err:0,round:0,done:0,sceneCost:0,ended:false,last:null,obsSeq:[],forced:null,orderCost:0.1,robotCost:0.6};
+function ivNum(id,def){const v=parseFloat($(id).value);return isNaN(v)||v<0?def:v;}
+function ivP(){
+  return{
+    prior:Math.min(0.95,Math.max(0.05,ivNum('ivPrior',0.55))),
+    gamma:Math.min(1,Math.max(0,ivNum('ivGamma',0.9))),
+    worsen:Math.min(0.6,Math.max(0,ivNum('ivWorsen',0.15))),
+    orderFa:Math.min(0.8,ivNum('ivOrderFa',0.25)),    /* 库存充足却报“紧张” */
+    orderMiss:Math.min(0.8,ivNum('ivOrderMiss',0.30)),/* 真缺货却报“正常” */
+    robotFa:Math.min(0.6,ivNum('ivRobotFa',0.05)),
+    robotMiss:Math.min(0.6,ivNum('ivRobotMiss',0.05)),
+    orderC:ivNum('ivOrderCost',0.1), robotC:ivNum('ivRobotCost',0.6),
+    restock:ivNum('ivRestockCost',1.5), hold:Math.max(0.5,ivNum('ivHoldCost',10))
+  };
+}
+/* “放心不补货线”：不补货的期望损失 (1-b)*hold 与直接补货 restock 相等处 */
+function ivThreshold(){const p=ivP();return Math.min(1,Math.max(0,1-p.restock/Math.max(p.hold,1e-9)));}
+function ivEntropy(b){return -(b>1e-9?b*Math.log(b):0)-((1-b)>1e-9?(1-b)*Math.log(1-b):0);}
+function ivNewScene(){
+  IV.prior=ivP().prior;IV.b=IV.prior;IV.hist=[IV.prior];IV.n=0;IV.sceneCost=0;IV.ended=false;IV.last=null;IV.obsSeq=[];
+  IV.trueOk=(IV.forced===null)?(Math.random()<IV.prior?1:0):IV.forced;
+  IV.round++;
+  $('ivReport').setAttribute('opacity','0');
+  $('ivOutcome').setAttribute('opacity','0');
+  $('ivQ').textContent='?';$('ivQ').setAttribute('fill','#b07d1a');
+  ivRender();
+}
+function ivFlash(kind){
+  const box=$(kind==='robot'?'ivRobotBadge':'ivOrderBadge');
+  if(!box)return;
+  box.setAttribute('stroke','#2563a8');box.setAttribute('stroke-width','2.4');box.setAttribute('fill','#dbe9f7');
+  setTimeout(()=>{box.setAttribute('stroke','#9db4c8');box.setAttribute('stroke-width','1');box.setAttribute('fill','#eef4f9');},650);
+}
+function ivObserve(kind){
+  if(IV.ended)ivNewScene();
+  const p=ivP();
+  const hit = kind==='robot'? (1-p.robotFa) : (1-p.orderFa);   /* 真充足时报“正常” */
+  const miss= kind==='robot'? p.robotMiss : p.orderMiss;        /* 真缺货时误报“正常” */
+  const cost= kind==='robot'? p.robotC : p.orderC;
+  /* 预测步：无补货动作，状态按转移恶化（缺货不补货不会自动变充足） */
+  const tildeOk=IV.b*(1-p.worsen);
+  /* trueOk=1 充足；观测 o=1 表示“信号：库存正常” */
+  const correct=Math.random()< (IV.trueOk===1?hit:1-miss);
+  const o= correct? IV.trueOk : 1-IV.trueOk;
+  const pHit= o===1? hit : 1-hit;
+  const pFa = o===1? miss : 1-miss;
+  const w=[tildeOk*pHit,(1-tildeOk)*pFa];
+  const norm=w[0]+w[1];
+  if(norm<=0)return;
+  const before=IV.b;
+  IV.b=w[0]/norm;
+  IV.hist.push(IV.b);IV.n++;IV.cost+=cost;IV.sceneCost+=cost;IV.obsSeq.push(o);
+  IV.last={kind:kind,o:o,cost:cost,pHit:pHit,pFa:pFa,w:w,norm:norm,before:before,tildeOk:tildeOk,worsen:p.worsen,H0:ivEntropy(before),H1:ivEntropy(IV.b),wrong:!correct};
+  ivFlash(kind);
+  $('ivReport').setAttribute('opacity','1');
+  $('ivReportTxt').textContent=(kind==='robot'?'机器人盘点':'订单信号')+'：'+(o===1?'库存正常':'库存紧张');
+  $('ivReportTxt').setAttribute('fill',o===1?'#2c8a8a':'#c0392b');
+  ivRender();
+}
+function ivDecide(kind){
+  if(IV.ended){ivNewScene();$('ivLog').innerHTML='已经换到下一个货位了：先查一次，再决定补不补。';return;}
+  const p=ivP();
+  IV.ended=true;IV.done++;
+  let label='',col='#2c8a8a',bg='#eef7f1',stroke='#2c8a8a';
+  if(kind==='restock'){
+    IV.dec+=p.restock;
+    if(IV.trueOk===0){label='及时补货：白捡回 '+p.hold.toFixed(1)+' 的丢单损失，只花 '+p.restock.toFixed(1);}
+    else {label='多补一单：库存本来够，压了 '+p.restock.toFixed(1)+' 的资金';col='#b07d1a';bg='#fdf6e7';stroke='#b07d1a';IV.err++;}
+  }else{
+    if(IV.trueOk===0){IV.dec+=p.hold;label='缺货了：丢单 + 差评，损失 '+p.hold.toFixed(1);col='#c0392b';bg='#fdeeec';stroke='#c0392b';IV.err++;}
+    else {label='省钱成功：库存够卖，这单补货被省下来了';}
+  }
+  $('ivQ').textContent=IV.trueOk===1?'○':'!';
+  $('ivQ').setAttribute('fill',IV.trueOk===1?'#2c8a8a':'#c0392b');
+  const box=$('ivOutcomeBox'),txt=$('ivOutcomeTxt');
+  box.setAttribute('fill',bg);box.setAttribute('stroke',stroke);
+  txt.setAttribute('fill',col);txt.textContent=label;
+  $('ivOutcome').setAttribute('opacity','1');
+  $('ivLog').innerHTML='本货位揭晓：<b>'+(IV.trueOk===1?'库存确实够卖':'确实快缺货了')+'</b>；你选择 <b>'
+    +(kind==='restock'?'补货':'先不补')+'</b> → '+label+'。本货位观测 '+IV.n+' 次、花 '+IV.sceneCost.toFixed(2)
+    +'。想再来一次就点任一观测按钮，或点“换一个货位”。';
+  ivRender(true);
+}
+function ivDraw(){
+  const cv=$('ivChart');if(!cv)return;
+  const g2=cv.getContext('2d'),W=cv.width,H=cv.height;
+  g2.clearRect(0,0,W,H);
+  const xL=66,xR=W-24,yB=H-56,yT=56;
+  const n=Math.max(4,IV.hist.length-1);
+  const X=i=>xL+(xR-xL)*(i/n);
+  const Y=v=>yB-(yB-yT)*v;
+  const th=ivThreshold();
+  /* 放心区：概率在阈值以上才敢不补货 */
+  g2.fillStyle='rgba(44,138,138,.08)';
+  g2.fillRect(xL,Y(1),xR-xL,Y(th)-Y(1));
+  g2.strokeStyle='#e8eff6';g2.lineWidth=1;
+  [0,0.25,0.5,0.75,1].forEach(v=>{
+    g2.beginPath();g2.moveTo(xL,Y(v));g2.lineTo(xR,Y(v));g2.stroke();
+    g2.fillStyle='#6b7f93';g2.font='12px sans-serif';g2.textAlign='right';
+    g2.fillText(v.toFixed(2),xL-8,Y(v)+4);
+  });
+  g2.strokeStyle='#c9d6e2';g2.lineWidth=1.4;
+  g2.beginPath();g2.moveTo(xL,yT-12);g2.lineTo(xL,yB);g2.lineTo(xR,yB);g2.stroke();
+  g2.fillStyle='#51647a';g2.font='12px sans-serif';g2.textAlign='center';
+  for(let i=0;i<=n;i++)g2.fillText(String(i),X(i),yB+18);
+  g2.textAlign='left';g2.fillStyle='#1d4f86';g2.font='700 12.5px sans-serif';
+  g2.fillText('b(库存充足)',10,yT-24);
+  g2.textAlign='right';g2.fillText('已观测几次',xR,yB+42);
+  g2.strokeStyle='#2c8a8a';g2.setLineDash([7,5]);g2.lineWidth=1.8;
+  g2.beginPath();g2.moveTo(xL,Y(th));g2.lineTo(xR,Y(th));g2.stroke();g2.setLineDash([]);
+  g2.strokeStyle='#2563a8';g2.lineWidth=2.6;g2.beginPath();
+  IV.hist.forEach((v,i)=>{i?g2.lineTo(X(i),Y(v)):g2.moveTo(X(i),Y(v));});
+  g2.stroke();
+  IV.hist.forEach((v,i)=>{
+    const o=IV.obsSeq[i-1];
+    g2.fillStyle=i===0?'#6b7f93':(o===1?'#2c8a8a':'#c0392b');
+    g2.beginPath();g2.arc(X(i),Y(v),i===IV.hist.length-1?5:3.4,0,Math.PI*2);g2.fill();
+  });
+  g2.fillStyle='#2c8a8a';g2.beginPath();g2.arc(xR-268,yT-14,4,0,Math.PI*2);g2.fill();
+  g2.fillStyle='#3d5568';g2.font='12px sans-serif';g2.textAlign='left';
+  g2.fillText('观测到“库存正常”',xR-260,yT-10);
+  g2.fillStyle='#c0392b';g2.beginPath();g2.arc(xR-132,yT-14,4,0,Math.PI*2);g2.fill();
+  g2.fillStyle='#3d5568';g2.fillText('观测到“库存紧张”',xR-124,yT-10);
+  /* 阈值标签最后画，垫白底，避免被曲线穿过 */
+  g2.font='700 12px sans-serif';g2.textAlign='left';
+  const thLab='放心不补货线 b*='+th.toFixed(2)+'（超过它才敢不补）';
+  const thW=g2.measureText(thLab).width;
+  g2.fillStyle='rgba(255,255,255,.9)';
+  g2.fillRect(xL+4,Y(th)+2,thW+8,17);
+  g2.fillStyle='#2c8a8a';g2.fillText(thLab,xL+8,Y(th)+15);
+}
+function ivRender(skipLog){
+  const p=ivP(),th=ivThreshold(),b=IV.b;
+  $('ivBar0').style.width=(b*100).toFixed(1)+'%';
+  $('ivBar1').style.width=((1-b)*100).toFixed(1)+'%';
+  $('ivVal0').textContent=b.toFixed(3);
+  $('ivVal1').textContent=(1-b).toFixed(3);
+  $('ivN').textContent=IV.n;
+  $('ivCost').textContent=IV.cost.toFixed(2);
+  $('ivDec').textContent=IV.dec.toFixed(2);
+  $('ivErr').textContent=IV.err;
+  ivDraw();
+  if(!skipLog&&IV.last&&IV.last.kind){
+    $('ivLog').innerHTML='第 '+IV.n+' 次观测（'+(IV.last.kind==='robot'?'机器人盘点':'线上订单')+'）结果：'
+      +'<b style="color:'+(IV.last.o===1?'#2c8a8a':'#c0392b')+'">'+(IV.last.o===1?'库存正常':'库存紧张')+'</b>。'
+      +'“库存够卖”的概率从 '+IV.last.before.toFixed(2)+' 变成 <b>'+b.toFixed(3)+'</b>（花掉 '+IV.last.cost.toFixed(1)+'）。';
+  }
+  const ana=$('ivAnalyze');
+  if(!ana)return;
+  const holdCost=(1-b)*p.hold, restockCost=p.restock;
+  const act=restockCost<=holdCost?'补货':'先不补';
+  const baseHold=(1-IV.prior)*p.hold;
+  const baseAct=Math.min(baseHold,p.restock);
+  const f2=x=>x.toFixed(2);
+  let t='';
+  if(IV.last&&IV.last.kind){
+    const L=IV.last, name=L.kind==='robot'?'机器人盘点':'线上订单数据';
+    const fa=L.kind==='robot'?p.robotFa:p.orderFa, ms=L.kind==='robot'?p.robotMiss:p.orderMiss;
+    t='<b>1）这条观测有多可信？</b>'+name+'的<b>虚警率</b>是 '+fa.toFixed(2)+'（库存其实够卖，它却报“紧张”，常见于促销多拍、取消订单滞后），'
+      +'<b>漏检率</b>是 '+ms.toFixed(2)+'（真的快缺货，它却报“正常”，常见于大单被拆单、退货回补掩盖了消耗）。'
+      +'所以它给出的不是结论，只是一个<b>会出错的信号</b>。'
+      +'<br><b>2）库存充足的概率变成多少？</b>观测结果是“'+(L.o===1?'正常':'紧张')+'”，分预测步、观测步两步更新：'
+      +'<br>预测步（按转移恶化，尚未看观测）：$\\tilde b(充足)='+L.before.toFixed(3)+'\\times(1-'+L.worsen.toFixed(2)+')='+L.tildeOk.toFixed(4)+'$，$\\tilde b(缺货)='+(1-L.tildeOk).toFixed(4)+'$。'
+      +'<br>观测步（似然加权并归一化）：未归一化权重 $\\tilde b(充足)\\times Z='+L.w[0].toFixed(4)+'$，$\\tilde b(缺货)\\times Z='+L.w[1].toFixed(4)+'$；除以两者之和 '+L.norm.toFixed(4)+'，得到 $b\'='+IV.b.toFixed(3)+'$。'
+      +'<br><b>3）现在该不该补货？</b>在信念上比较期望奖励 $\\bar R(b,a)$，并计入折扣 $\\gamma='+p.gamma.toFixed(2)+'$ 后的未来价值 $\\gamma V(b\')$。先不补的风险是缺货丢单：期望损失 $(1-'+IV.b.toFixed(3)+')\\times'+p.hold.toFixed(1)+'='+f2(holdCost)+'$；'
+      +'直接补一次的代价是 $'+f2(restockCost)+'$（仓储与资金占用）。两者比较，应当 <b>'+act+'</b>'
+      +'（差 '+f2(Math.abs(holdCost-restockCost))+'）。'
+      +'<br><b>4）这次观测值不值？</b>什么都不看、只按先验 '+IV.prior.toFixed(2)+' 猜：先不补的期望损失 '+f2(baseHold)+'，补货 '+f2(p.restock)+'，'
+      +'所以盲猜的最优是花 '+f2(baseAct)+'。这次观测花了 '+IV.sceneCost.toFixed(2)+'，把“该不该补”从盲猜变成了有依据的判断'
+      +(IV.sceneCost<baseAct?'，成本远小于盲猜的平均损失，划得来。':'，但如果反复盘同一个货位，成本会吃掉收益——这就是“别过度观测”。')
+      +'<br><span style="color:#6b7f93">不确定度（二元熵）$H='+L.H0.toFixed(3)+'\\to '+L.H1.toFixed(3)+'$，最大 $\\ln 2=0.693$；熵降得越多，说明这条证据越有信息量。</span>'
+      +(L.wrong?'<br><b style="color:#c0392b">注意：这一次它其实报错了</b>——信号的“'+(L.o===1?'正常':'紧张')+'”与真相相反，这正是虚警率/漏检率不为 0 的后果。':'');
+  }else{
+    t='<b>1）只看先验</b>：按销售速度推算，这仓货撑到下次补货的概率约 '+IV.prior.toFixed(2)+'。此时先不补的期望损失 $(1-'+IV.prior.toFixed(2)+')\\times'+p.hold.toFixed(1)+'='+f2(baseHold)
+      +'$，直接补货只花 $'+f2(p.restock)+'$。'
+      +(baseHold>p.restock?'盲猜就该<b>先补货</b>':'盲猜可以<b>先不补</b>')
+      +'——但这是“很多货位平均下来”的算法，这个货位到底够不够卖并不知道。'
+      +'<br><b>2）0.85 这条线怎么来的</b>：先不补的期望损失 $(1-b)\\times'+p.hold.toFixed(1)+'$ 与补货代价 $'+f2(p.restock)+'$ 相等时，'
+      +'$b^*=1-'+f2(p.restock)+'/'+p.hold.toFixed(1)+'='+th.toFixed(2)+'$。'
+      +'所以 <b>“库存充足”的概率要超过 '+th.toFixed(2)+' 才敢不补</b>。这条线不是传感器定的，而是“缺货丢单有多贵”与“多补一单有多浪费”定的：'
+      +'缺货损失越大、补货越便宜，这条线就越靠上，系统就越倾向于“宁可多补”。';
+  }
+  t+='<br><b>两种观测怎么分工</b>：查线上订单几乎免费（'+p.orderC.toFixed(1)+'），但虚警高（促销多拍就以为要空了）、漏检也高（大单被拆、退货回补）；'
+    +'机器人盘点要 '+p.robotC.toFixed(1)+'（设备与人工工时），但真的数得清。从先验 '+IV.prior.toFixed(2)+' 出发，若都报“库存正常”：订单数据只能把概率推到 '
+    +(function(){const w0=IV.prior*(1-p.orderFa),w1=(1-IV.prior)*p.orderMiss;return (w0/(w0+w1)).toFixed(2);})()
+    +'（还没到 '+th.toFixed(2)+'，于是仍要补货，这次观测等于白花钱），机器人盘点能推到 '
+    +(function(){const w0=IV.prior*(1-p.robotFa),w1=(1-IV.prior)*p.robotMiss;return (w0/(w0+w1)).toFixed(2);})()
+    +'（越过这条线，才真正把这单补货省下来）。所以工程上的常见做法是 <b>先用订单数据粗筛、把预算留给少数关键货位做精确盘点</b>。'
+    +'<br><span style="color:#6b7f93">课堂实验建议：① 把“缺货丢单的损失”调到 20，线升到 0.93，订单数据怎么查都不够，只有机器人盘点才敢不补；'
+    +'② 调到 4，线降到 0.63，订单数据看一眼就敢不补；③ 把订单信号的漏检率调到 0.55（大促期间订单被拆得厉害），你会发现“报正常”也不可信，这时多查几次订单数据，也能慢慢把概率堆上去——便宜观测不是没用，只是需要更多次。</span>';
+  ana.innerHTML=t;
+  if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([ana,$('ivLog')]);}catch(ex){} }
+}
+['ivPrior','ivGamma','ivWorsen','ivOrderCost','ivRobotCost','ivOrderFa','ivOrderMiss','ivRobotFa','ivRobotMiss','ivRestockCost','ivHoldCost'].forEach(id=>{
+  const el=$(id); if(!el) return;
+  el.addEventListener('input',()=>{ ['ivPrior','ivWorsen'].includes(id) ? ivNewScene() : ivRender(true); });
+});
+$('ivOrder').onclick=()=>ivObserve('order');
+$('ivRobot').onclick=()=>ivObserve('robot');
+$('ivRestock').onclick=()=>ivDecide('restock');
+$('ivHold').onclick=()=>ivDecide('hold');
+$('ivReset').onclick=()=>{IV.forced=null;IV.cost=0;IV.dec=0;IV.err=0;IV.round=0;IV.done=0;ivNewScene();};
+$('ivForceShort').onclick=()=>{IV.forced=0;ivNewScene();$('ivLog').innerHTML='已把这个货位设为<b>真的快缺货</b>。试试：只看订单信号，会不会被“库存正常”骗到？';};
+$('ivForceOk').onclick=()=>{IV.forced=1;ivNewScene();$('ivLog').innerHTML='已把这个货位设为<b>库存真的够卖</b>。试试：查订单数据够不够让你放心不补？还是要机器人盘一次？';};
+ivNewScene();
+
+/* ===== 表格横向滚动容器（窄屏与幻灯片下不挤压、不裁切） ===== */
+document.querySelectorAll('table.data').forEach(t=>{
+  const p=t.parentElement;
+  if(p&&p.classList&&p.classList.contains('tw'))return;
+  const w=document.createElement('div');w.className='tw';
+  p.insertBefore(w,t);w.appendChild(t);
+});
+
+/* ===== 演示：预测性维护（告警 → 信念 → 检修决策） ===== */
+(function(){
+const cv=document.getElementById('pmChart'); if(!cv)return;
+const g=cv.getContext('2d');
+const PM={b0:0.02,fa:0.05,hit:0.90,b:0.02,n:0,fix:3,fail:10,last:null};
+const TH=()=>PM.fix/PM.fail;
+
+function post(b,pHit,pFa){
+  const a=b*pHit, c=(1-b)*pFa, d=a+c;
+  if(d<=0)return b;
+  return a/d;
+}
+
+function draw(){
+  const W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  const xL=64,xR=W-30,yB=H-52,yT=44;
+  const X=b=>xL+(xR-xL)*b;
+  const Y=c=>yB-(yB-yT)*(c/PM.fail*1.0);
+  /* 坐标轴与刻度 */
+  g.strokeStyle='#dbe7f0';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(xL,yT);g.lineTo(xL,yB);g.lineTo(xR,yB);g.stroke();
+  g.font='12px sans-serif';g.fillStyle='#51647a';g.textAlign='right';
+  [0,2.5,5,7.5,10].forEach(v=>{ const y=Y(v);
+    g.strokeStyle='#eef3f8';g.beginPath();g.moveTo(xL,y);g.lineTo(xR,y);g.stroke();
+    g.fillText(v.toFixed(1),xL-8,y+4);
+  });
+  g.textAlign='center';
+  [0,0.25,0.5,0.75,1].forEach(v=>{ g.fillText(v.toFixed(2),X(v),yB+18); });
+  g.fillStyle='#1d4f86';g.font='700 13px sans-serif';g.textAlign='left';
+  g.fillText('期望成本',12,yT-16);
+  g.textAlign='right';g.fillText('信念 b(F)',xR,yB+40);
+
+  /* 两条动作成本线 */
+  g.strokeStyle='#c0392b';g.lineWidth=2.4;g.beginPath();
+  g.moveTo(X(0),Y(PM.fix));g.lineTo(X(1),Y(PM.fix));g.stroke();
+  g.strokeStyle='#2563a8';g.lineWidth=2.4;g.beginPath();
+  g.moveTo(X(0),Y(0));g.lineTo(X(1),Y(PM.fail));g.stroke();
+
+  /* 阈值点 */
+  const th=TH();
+  g.fillStyle='#157347';g.beginPath();g.arc(X(th),Y(PM.fix),5,0,Math.PI*2);g.fill();
+  g.font='700 12px sans-serif';g.textAlign='left';
+  g.fillText('阈值 b*='+th.toFixed(2),X(th)+8,Y(PM.fix)-10);
+
+  /* 当前信念 */
+  const bx=Math.max(0,Math.min(1,PM.b));
+  g.strokeStyle='#8a5a00';g.lineWidth=1.4;g.setLineDash([5,4]);
+  g.beginPath();g.moveTo(X(bx),yB);g.lineTo(X(bx),yT);g.stroke();g.setLineDash([]);
+  g.fillStyle='#8a5a00';g.beginPath();g.arc(X(bx),Y(PM.b*PM.fail),5.5,0,Math.PI*2);g.fill();
+
+  /* 图例 */
+  g.font='12px sans-serif';g.textAlign='left';
+  g.fillStyle='#c0392b';g.fillText('— 立即检修（成本 3）',xR-210,yT+6);
+  g.fillStyle='#2563a8';g.fillText('— 继续运行（10·b(F)）',xR-210,yT+24);
+  g.fillStyle='#8a5a00';g.fillText('┆ 当前信念位置',xR-210,yT+42);
+}
+
+function render(){
+  document.getElementById('pmN').textContent=PM.n;
+  document.getElementById('pmB').textContent=PM.b.toFixed(3);
+  const ecFix=PM.fix, ecRun=PM.b*PM.fail;
+  const dec=ecRun>=ecFix?'立即检修':'继续运行';
+  document.getElementById('pmDec').textContent=dec;
+  document.getElementById('pmDec').style.color=dec==='立即检修'?'#c0392b':'#157347';
+
+  const box=document.getElementById('pmAnalyze');
+  if(PM.n===0){
+    box.innerHTML='当前按先验 $b(F)='+PM.b.toFixed(3)+'$ 判断：继续运行的期望损失 $10\\times '+PM.b.toFixed(3)+'='+ecRun.toFixed(2)+'$，小于检修成本 $'+PM.fix+'$，所以选择继续运行。点击上面的观测按钮，看信念如何被一次告警改写。';
+  }else{
+    const L=PM.last;
+    box.innerHTML='<b>贝叶斯更新</b>（观测：'+(L.o===1?'告警':'无告警')+'）：'
+      +'$$b\'(F)=\\frac{b\\,P(o\\mid F)}{b\\,P(o\\mid F)+(1-b)\\,P(o\\mid N)}='
+      +'\\frac{'+L.b.toFixed(3)+'\\times '+L.p.toFixed(2)+'}{'+L.b.toFixed(3)+'\\times '+L.p.toFixed(2)+'+(1-'+L.b.toFixed(3)+')\\times '+L.q.toFixed(2)+'}='+PM.b.toFixed(3)+'$$'
+      +'<b>决策比较</b>：检修期望成本 $'+ecFix.toFixed(2)+'$，继续运行期望损失 $10\\times '+PM.b.toFixed(3)+'='+ecRun.toFixed(2)+'$，'
+      +'差值 $\\Delta='+(ecRun-ecFix).toFixed(2)+'$，因此选择 <b>'+dec+'</b>。'
+      +'<br>解读：'+(dec==='立即检修'
+        ?'信念已越过阈值 $b^{*}=0.3$，此时“赌它没事”的期望损失超过检修成本，停机检查是更划算的选择。'
+        :'信念仍在阈值 $b^{*}=0.3$ 以下，虽然告警提高了风险判断，但期望损失还没超过检修成本，值得再观察一轮；若连续告警把信念推过 0.3，就应转为检修。')
+      +' 注意虚警率的影响：虚警率越高，同一条告警带来的后验越低，越难触发检修——这正是“狼来了”效应的数学形式。';
+  }
+  draw();
+  if(window.MathJax&&typeof MathJax.typeset==='function'){try{MathJax.typeset([box]);}catch(e){} }
+}
+
+function observe(alarm){
+  const pHit=alarm?PM.hit:1-PM.hit;
+  const pFa=alarm?PM.fa:1-PM.fa;
+  const before=PM.b;
+  PM.b=post(PM.b,pHit,pFa);
+  PM.n++;PM.last={o:alarm?1:0,b:before,p:pHit,q:pFa};
+  render();
+}
+
+document.getElementById('pmAlarm').onclick=()=>observe(true);
+document.getElementById('pmQuiet').onclick=()=>observe(false);
+document.getElementById('pmReset').onclick=()=>{PM.b=PM.b0;PM.n=0;PM.last=null;render();};
+document.getElementById('pmPrior').oninput=e=>{
+  PM.b0=parseFloat(e.target.value);
+  document.getElementById('pmPriorV').textContent=PM.b0.toFixed(2);
+  PM.b=PM.b0;PM.n=0;PM.last=null;render();
+};
+document.getElementById('pmFa').oninput=e=>{
+  PM.fa=parseFloat(e.target.value);
+  document.getElementById('pmFaV').textContent=PM.fa.toFixed(2);
+  PM.b=PM.b0;PM.n=0;PM.last=null;render();
+};
+render();
+})();
+
+/* ===== 网页 / 幻灯片双模式 ===== */
+(function(){
+  const slides=Array.from(document.querySelectorAll('main section'));
+  const countEl=document.getElementById('slideCount'), titleEl=document.getElementById('slideTitle'), toggle=document.getElementById('modeToggle');
+  const BLOCK='h3,p,li,table,svg,.note,.formula,.controls,.analysis,pre,canvas,.gen-output,.param-row,.stat,.matrix,.freq-row,.flow,.demo-head';
+  let units=[], stepLists=[], cur=0, sIdx=0, on=false, autoTimer=null;
+
+  let AV=600;
+  /* 隐藏元素（折叠面板、幻灯片专用克隆块）取其内容真实高度，避免被误判为 0 而挤出分组 */
+  function hgt(c){
+    if(c.offsetHeight>0) return c.offsetHeight;
+    const sol=c.querySelector('.solution');
+    if(sol) return sol.scrollHeight;
+    return c.scrollHeight||0;
+  }
+  function chunkInto(host,kids,budget,u,extra){
+    const chunks=[]; let cur=null, acc=0;
+    kids.forEach(c=>{
+      const h=hgt(c)+16;
+      const prevSol=cur&&cur.querySelector&&cur.querySelector('.ppt-pages,.sol-page');
+      const head=c.tagName==='H3'||c.tagName==='H4'
+        ||c.classList.contains('analysis')||(c.classList.contains('note')&&prevSol);
+      if(!cur||head||(acc+h>budget&&acc>0)){
+        cur=document.createElement('div'); cur.className='ppt-chunk'+(extra?' '+extra:''); chunks.push(cur); acc=0;
+      }
+      cur.appendChild(c); acc+=h;
+    });
+    /* 避免“只有一行小标题”的孤页：并入下一页 */
+    for(let k=0;k<chunks.length-1;k++){
+      const vis=Array.from(chunks[k].children);
+      if(vis.length===1&&/^H[34]$/.test(vis[0].tagName)){
+        chunks[k+1].insertBefore(vis[0],chunks[k+1].firstChild);
+        chunks.splice(k,1); k--;
+      }
+    }
+    const ref=host.firstChild;
+    chunks.forEach(d=>{ host.insertBefore(d,ref); u.push(d); });
+  }
+  function pushGrid(g,u){
+    g.classList.add('ppt-wrap');
+    const kids=Array.from(g.children).filter(c=>c.nodeType===1&&c.offsetHeight>0);
+    const total=kids.reduce((x,c)=>x+c.offsetHeight,0);
+    const budget=AV*0.80;
+    if(kids.length<=3||total<=budget){ kids.forEach(c=>u.push(c)); return; }
+    chunkInto(g,kids,budget,u);
+  }
+  /* 把过高的卡片按“累积高度”切成若干页，短小段落自动合并，不会碎成一行一页 */
+  function splitCard(card,u){
+    const kids=Array.from(card.children).filter(c=>c.nodeType===1);
+    if(kids.length<2) return false;
+    const total=kids.reduce((a,c)=>a+hgt(c),0);
+    const budget=AV*0.80;
+    if(total<=budget) return false;
+    card.classList.add('ppt-wrap');
+    chunkInto(card,kids,budget,u);
+    return true;
+  }
+  /* 长解答：另建只在幻灯片模式显示的页块，网页模式仍保留原折叠面板 */
+  function splitDetails(d,u){
+    const budget=AV*0.80;
+    const prev=d.open; d.open=true;
+    const sol=d.querySelector('.solution');
+    const sum=d.querySelector('summary');
+    const qKids=Array.from(d.children).filter(x=>x.offsetHeight>0&&x!==sol&&x!==sum);
+    const sKids=sol?Array.from(sol.children).filter(x=>x.offsetHeight>0):[];
+    const totalH=d.offsetHeight;
+    d.open=prev;
+    /* 没有解答内容：按普通块分页 */
+    if(!sol||!sKids.length){
+      if(totalH<=budget){ u.push(d); return; }
+      const kids=Array.from(d.children).filter(x=>x.offsetHeight>0);
+      if(!kids.length){ u.push(d); return; }
+      chunkInto(d,kids,budget,u);
+      return;
+    }
+    /* 有解答：题目单独成页，解答按篇幅另起一页（或数页），题目页不含“查看解答” */
+    const qBox=document.createElement('div');
+    qBox.className='ppt-pages slide-only sol-q';
+    const qClones=qKids.map(x=>{ const c=x.cloneNode(true); qBox.appendChild(c); return c; });
+    d.parentNode.insertBefore(qBox,d.nextSibling);
+    d.classList.add('ppt-hide');
+    if(qClones.length) chunkInto(qBox,qClones,budget*0.94,u,'sol-qpage');
+    else u.push(qBox);
+
+    const box=document.createElement('div');
+    box.className='ppt-pages slide-only';
+    const head=document.createElement('p');
+    head.className='sol-head';
+    const sumTxt=sum?sum.textContent.trim():'';
+    head.textContent=/^(查看|参考|点击)/.test(sumTxt)||!sumTxt?'解答过程':'解答过程 · '+sumTxt;
+    box.appendChild(head);
+    const kids=sKids.map(x=>{ const c=x.cloneNode(true); box.appendChild(c); return c; });
+    qBox.parentNode.insertBefore(box,qBox.nextSibling);
+    chunkInto(box,kids,budget*0.86,u,'sol-page');
+  }
+  function collectUnits(){
+    const u=[];
+    AV=Math.max(520,window.innerHeight*0.80);
+    /* 按“解答展开后”的真实高度来分页，避免把一整份长解答挤进一页 */
+    const ds=Array.from(document.querySelectorAll('main details'));
+    const st=ds.map(d=>d.open);
+    ds.forEach(d=>{d.open=true;});
+    slides.forEach(sec=>{
+      Array.from(sec.children).forEach(child=>{
+        if(child.nodeType!==1)return;
+        if(child.matches('.flow')){
+          if(child.offsetHeight===0) return;
+          const fb=AV*0.80;
+          if(child.offsetHeight>fb*0.96){
+            child.classList.add('ppt-wrap');
+            const k=Array.from(child.children).filter(c=>c.nodeType===1&&c.offsetHeight>0);
+            chunkInto(child,k,fb*0.92,u,'flow-chunk');
+          }else u.push(child);
+          return;
+        }
+        if(child.matches('.grid,.kv')){ pushGrid(child,u); return; }
+        if(child.matches('details')){ splitDetails(child,u); return; }
+        if(child.matches('.card,.note,.formula,.flow,p')){
+          if(child.matches('.card')&&splitCard(child,u)) return;
+          u.push(child); return;
+        }
+        child.classList.add('ppt-hide');
+      });
+    });
+    ds.forEach((d,i)=>{d.open=st[i];});
+    return u;
+  }
+
+  function collectInner(el){
+    const out=[];
+    const walk=node=>{
+      Array.from(node.children).forEach(c=>{
+        if(c.nodeType!==1)return;
+        if(c.matches('.grid,.kv')){walk(c);return;}
+        if(c.matches('ul,ol')){Array.from(c.children).forEach(li=>{if(li.nodeType===1)out.push(li);});return;}
+        if(c.tagName==='DETAILS'){if(out.indexOf(c)<0)out.push(c);return;}
+        if(c.matches('.tw')){if(out.indexOf(c)<0)out.push(c);return;}
+        if(c.matches(BLOCK)){if(out.indexOf(c)<0)out.push(c);}
+        else walk(c);
+      });
+    };
+    walk(el);
+    return out.filter(x=>x.tagName.toUpperCase()==='SVG'||x.offsetHeight>0);
+  }
+
+  /* 卡片里嵌着的“查看解答”折叠块：题目一页、解答另起页 */
+  function preSplitDetails(){
+    const budget=AV*0.80;
+    Array.from(document.querySelectorAll('main details')).forEach(d=>{
+      if(d.classList.contains('ppt-hide')) return;
+      if(d.parentElement&&d.parentElement.tagName==='SECTION') return; /* 交给 collectUnits */
+      const prev=d.open; d.open=true;
+      const sol=d.querySelector('.solution');
+      const sum=d.querySelector('summary');
+      const sKids=sol?Array.from(sol.children).filter(x=>x.offsetHeight>0):[];
+      const qKids=Array.from(d.children).filter(x=>x.offsetHeight>0&&x!==sol&&x!==sum);
+      const total=d.offsetHeight;
+      d.open=prev;
+      if(!sol||!sKids.length){
+        if(total<=budget) return;
+        const kids=Array.from(d.children).filter(x=>x.offsetHeight>0);
+        if(kids.length<2) return;
+        const only=document.createElement('div');
+        only.className='ppt-pages slide-only';
+        kids.forEach(x=>only.appendChild(x.cloneNode(true)));
+        d.parentNode.insertBefore(only,d.nextSibling);
+        d.classList.add('ppt-hide');
+        return;
+      }
+      const box=document.createElement('div');
+      box.className='ppt-pages slide-only';
+      const head=document.createElement('p');
+      head.className='sol-head';
+      const sumTxt=sum?sum.textContent.trim():'';
+      head.textContent=/^(查看|参考|点击)/.test(sumTxt)||!sumTxt?'解答过程':'解答过程 · '+sumTxt;
+      box.appendChild(head);
+      sKids.forEach(x=>box.appendChild(x.cloneNode(true)));
+      if(qKids.length){
+        const qBox=document.createElement('div');
+        qBox.className='ppt-pages slide-only sol-q';
+        qKids.forEach(x=>qBox.appendChild(x.cloneNode(true)));
+        d.parentNode.insertBefore(qBox,d.nextSibling);
+        qBox.parentNode.insertBefore(box,qBox.nextSibling);
+      }else{
+        d.parentNode.insertBefore(box,d.nextSibling);
+      }
+      d.classList.add('ppt-hide');
+    });
+  }
+
+  /* 关系框图过高（窄屏会竖排）时按方框切页 */
+  function splitFlows(){
+    const budget=AV*0.80*0.94;
+    Array.from(document.querySelectorAll('main .flow')).forEach(fl=>{
+      if(fl.classList.contains('flow-chunk')) return;
+      if(fl.offsetHeight<=budget) return;
+      const kids=Array.from(fl.children).filter(c=>c.nodeType===1&&c.offsetHeight>0);
+      if(kids.length<3) return;
+      const chunks=[]; let cur=null, acc=0;
+      kids.forEach(c=>{
+        const h=c.offsetHeight+10;
+        if(!cur||acc+h>budget){ cur=document.createElement('div'); cur.className='ppt-chunk flow flow-chunk'; chunks.push(cur); acc=0; }
+        cur.appendChild(c); acc+=h;
+      });
+      const ref=fl.nextSibling;
+      chunks.forEach(d=>fl.parentNode.insertBefore(d,ref));
+      fl.classList.add('ppt-hide');
+    });
+  }
+
+  /* 把连续的几行“概率条 / 按钮组 / 参数框”绑成一组，分页时不被拆散 */
+  function groupRows(){
+    const SEL=['freq-row','controls','param-row'];
+    SEL.forEach(cls=>{
+      Array.from(document.querySelectorAll('main .'+cls)).forEach(first=>{
+        if(!first.parentElement) return;
+        if(first.parentElement.classList.contains('ui-group')) return;
+        const run=[first];
+        let n=first.nextElementSibling;
+        while(n&&n.classList&&n.classList.contains(cls)){ run.push(n); n=n.nextElementSibling; }
+        if(run.length<2) return;
+        const g=document.createElement('div'); g.className='ui-group';
+        first.parentNode.insertBefore(g,first);
+        run.forEach(r=>g.appendChild(r));
+      });
+    });
+  }
+
+  /* 长表格按行切页：表头在每页重复，避免整张表撑破一页 */
+  function splitTables(){
+    const budget=AV*0.80;
+    Array.from(document.querySelectorAll('main table.data')).forEach(tbl=>{
+      let host=tbl.parentElement;
+      if(!host) return;
+      if(!host.classList.contains('tw')){
+        const w=document.createElement('div'); w.className='tw';
+        host.insertBefore(w,tbl); w.appendChild(tbl); host=w;
+      }
+      if(host.offsetHeight<=budget*0.98) return;
+      const all=Array.from(tbl.rows);
+      const head=[], body=[];
+      all.forEach((r,i)=>{
+        const isHead=(i<2&&body.length===0)&&(r.parentElement.tagName==='THEAD'||r.querySelector('th'));
+        if(isHead) head.push(r); else body.push(r);
+      });
+      if(!body.length) return;
+      const headH=head.reduce((a,r)=>a+r.offsetHeight,0);
+      const chunks=[]; let acc=headH, curChunk=[];
+      body.forEach(r=>{
+        const h=r.offsetHeight+2;
+        if(curChunk.length&&acc+h>budget){ chunks.push(curChunk); curChunk=[]; acc=headH; }
+        curChunk.push(r); acc+=h;
+      });
+      if(curChunk.length) chunks.push(curChunk);
+      if(chunks.length<2) return;
+      const isTw=host.classList.contains('tw');
+      chunks.forEach(rows=>{
+        const box=document.createElement('div');
+        box.className='ppt-chunk'+(isTw?' tw':'');
+        const t=tbl.cloneNode(false);
+        const tb=document.createElement('tbody');
+        head.forEach(r=>tb.appendChild(r.cloneNode(true)));
+        rows.forEach(r=>tb.appendChild(r.cloneNode(true)));
+        t.appendChild(tb); box.appendChild(t);
+        host.parentNode.insertBefore(box,host.nextSibling);
+      });
+      host.classList.add('ppt-hide');
+    });
+  }
+
+  /* 内容过少的碎片页并入相邻页，避免“一页只有两个按钮” */
+  function mergeTinyUnits(){
+    const budget=AV*0.80;
+    const hgt=u=>{const k=Array.from(u.children).filter(c=>c.offsetHeight>0);
+      if(!k.length)return 0;
+      /* 用首尾元素的实际跨度，把元素之间的间距也算进去，否则合并后容易超高 */
+      return k[k.length-1].getBoundingClientRect().bottom-k[0].getBoundingClientRect().top;};
+    let i=0;
+    while(i<units.length){
+      const u=units[i];
+      const protect=u.querySelector('h2,h3')||u.classList.contains('sol-page')||u.querySelector('.sol-head')||u.querySelector('.demo-head')||u.querySelector('.analysis');
+      if(protect){i++;continue;}
+      const hu=hgt(u);
+      if(hu>budget*0.28){i++;continue;}
+      const prev=units[i-1], next=units[i+1];
+      /* 只跟同一个卡片/小节里的页合并，避免把下一节的文字并进本页 */
+      const grp=el=>{if(!el)return null;return el.closest('.card')||el.closest('section');};
+      const same=(a)=>a&&grp(a)===grp(u);
+      if(same(prev)&&hgt(prev)+hu<=budget*0.86){
+        Array.from(u.children).forEach(c=>prev.appendChild(c));
+        u.remove(); units.splice(i,1); continue;
+      }
+      if(same(next)&&hgt(next)+hu<=budget*0.86){
+        Array.from(u.children).forEach(c=>next.insertBefore(c,next.firstChild));
+        u.remove(); units.splice(i,1); continue;
+      }
+      i++;
+    }
+  }
+
+  /* 有些演示的文字是脚本加载后才写进页面的，第一次测量会偏小；
+     这里用最终文本再量一次，超高的页就地再切一刀 */
+  function trimOverUnits(){
+    const cap=AV*0.95;
+    for(let i=0;i<units.length;i++){
+      const u=units[i];
+      let guard=0;
+      while(guard++<5){
+        const k=Array.from(u.children).filter(c=>c.offsetHeight>0);
+        if(k.length<2)break;
+        const span=el=>el.getBoundingClientRect().bottom-k[0].getBoundingClientRect().top;
+        if(span(k[k.length-1])<=cap)break;
+        let cut=0;
+        for(let j=1;j<k.length;j++){
+          if(span(k[j-1])<=AV*0.78)cut=j; else break;
+        }
+        const ai=k.findIndex(c=>c.classList.contains('analysis'));
+        if(ai>0&&ai<=Math.max(cut,1))cut=ai;
+        if(cut<1)cut=1;
+        if(cut>=k.length)cut=k.length-1;
+        const nu=document.createElement('div');
+        nu.className=u.className.replace(/\s*ppt-on/g,'').trim();
+        k.slice(cut).forEach(c=>nu.appendChild(c));
+        u.parentElement.insertBefore(nu,u.nextSibling);
+        units.splice(i+1,0,nu);
+      }
+    }
+  }
+
+
+  function setup(){
+    /* 先按“幻灯片模式的字号与宽度”临时排版再测量，否则按网页字号分好的页，
+       切到幻灯片模式（字号变大）后会撑破一页 */
+    document.body.classList.add('slide-mode','slide-measure');
+    /* 先把折叠面板里的公式一次性排版，克隆页才能拿到排好的公式，也不会量错高度 */
+    try{
+      if(window.MathJax&&typeof MathJax.typeset==='function'){
+        const ds=Array.from(document.querySelectorAll('main details'));
+        const st=ds.map(d=>d.open);
+        ds.forEach(d=>{d.open=true;});
+        MathJax.typeset([document.querySelector('main')]);
+        
+        ds.forEach((d,i)=>{d.open=st[i];});
+      }
+    }catch(e){}
+    AV=Math.max(520,window.innerHeight*0.80);
+    groupRows();
+    preSplitDetails();
+    splitTables();
+    splitFlows();
+    units=collectUnits();
+    mergeTinyUnits();
+    trimOverUnits();
+    document.body.classList.remove('slide-mode','slide-measure');
+    void document.body.offsetHeight;
+    /* 逐行揭示的分步元素必须在“可见”状态下收集，否则量不到高度会被漏掉 */
+    units.forEach(u=>u.classList.add('ppt-unit'));
+    stepLists=units.map(u=>collectInner(u));
+    stepLists.forEach(list=>list.forEach(el=>el.classList.add('p-step')));
+  }
+
+  function detailSync(el,on){ if(el.tagName==='DETAILS') el.open=on; }
+
+  function renderUnit(i){
+    cur=i;
+    units.forEach((u,k)=>u.classList.toggle('ppt-on',k===i));
+    const list=stepLists[i];
+    list.forEach((el,k)=>{ const on=k===0; el.classList.toggle('p-on',on); detailSync(el,on); });
+    sIdx=list.length?1:0;
+    countEl.textContent=(i+1)+' / '+units.length;
+    const h3=units[i].querySelector('h3');
+    const h2=units[i].closest('section').querySelector('h2');
+    let tt=h3?h3.textContent.trim():(h2?h2.textContent.trim():'幻灯片');
+    if(!h3&&(units[i].classList.contains('sol-page')||(units[i].querySelector('summary')&&units[i].querySelector('.solution')))) tt='解答过程';
+    if(!h3&&tt!=='解答过程'){
+      const dh=units[i].closest('section')&&units[i].closest('section').querySelector('.demo-head h3');
+      if(dh)tt=dh.textContent.trim();
+    }
+    titleEl.textContent=tt;
+    units.forEach(u=>{u.scrollTop=0;});
+    requestAnimationFrame(()=>{units.forEach(u=>{u.scrollTop=0;});});
+    window.scrollTo(0,0);
+    markMore(); centerPage(); fitUnit(units[i]);
+  }
+  /* 内容不足一页时上下居中，页面更接近 PPT 观感 */
+  function centerPage(){
+    const u=units[cur];
+    if(!u)return;
+    u.style.paddingTop='';
+    requestAnimationFrame(()=>{
+      const cs=getComputedStyle(u);
+      const pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0;
+      const kids=Array.from(u.children).filter(c=>c.offsetHeight>0);
+      if(!kids.length)return;
+      const content=kids[kids.length-1].getBoundingClientRect().bottom-kids[0].getBoundingClientRect().top;
+      const room=u.clientHeight-pt-pb;
+      if(content>0&&room-content>30&&u.scrollHeight-u.clientHeight<6){
+        u.style.paddingTop=(pt+(room-content)/2)+'px';
+      }
+    });
+  }
+  /* 兜底：极少数页（文字由脚本后写入、量高时还没长开）在个别分辨率下仍会超出，
+     按比例整体微缩，保证任何比例的屏幕都能完整显示、不被页脚遮住 */
+  function fitUnit(u){
+    if(!u)return;
+    u.style.zoom='';
+    requestAnimationFrame(()=>{
+      const over=u.scrollHeight-u.clientHeight;
+      if(over>6&&u.clientHeight>200){
+        const z=Math.max(0.70,Math.min(1,(u.clientHeight-6)/u.scrollHeight));
+        u.style.zoom=z.toFixed(3);
+      }
+    });
+  }
+
+  function markMore(){
+    const u=units[cur];
+    if(!u){document.body.classList.remove('has-more');return;}
+    requestAnimationFrame(()=>{
+      const over=u.scrollHeight-u.clientHeight>6;
+      document.body.classList.toggle('has-more',over);
+    });
+  }
+
+  function atEnd(){ return cur===units.length-1 && sIdx>=stepLists[cur].length; }
+
+  function goTo(i){
+    if(!on)return;
+    i=Math.max(0,Math.min(units.length-1,Math.floor(i)));
+    renderUnit(i);
+    const list=stepLists[i];
+    list.forEach(el=>{el.classList.add('p-on');detailSync(el,true);});
+    sIdx=list.length;
+    units[i].scrollTop=0;
+    requestAnimationFrame(()=>{units[i].scrollTop=0;});
+  }
+
+  function next(){
+    if(!on)return;
+    const list=stepLists[cur];
+    if(sIdx<list.length){ list[sIdx].classList.add('p-on'); detailSync(list[sIdx],true); sIdx++; }
+    else if(cur<units.length-1){ renderUnit(cur+1); }
+    else stopAuto();
+  }
+  function prev(){
+    if(!on)return;
+    const list=stepLists[cur];
+    if(sIdx>1){ sIdx--; list[sIdx].classList.remove('p-on'); detailSync(list[sIdx],false); }
+    else if(cur>0){
+      renderUnit(cur-1);
+      const pl=stepLists[cur];
+      pl.forEach(el=>el.classList.add('p-on'));
+      sIdx=pl.length;
+    }
+  }
+
+  function stopAuto(){ if(autoTimer){clearInterval(autoTimer);autoTimer=null;} const b=document.getElementById('slideAuto'); if(b)b.textContent='自动播放 ▶'; }
+  function startAuto(){
+    const d=Math.max(0.5,parseFloat(document.getElementById('slideDelay').value)||1.8);
+    stopAuto();
+    autoTimer=setInterval(()=>{ if(atEnd()){stopAuto();return;} next(); }, d*1000);
+    document.getElementById('slideAuto').textContent='暂停自动 ⏸';
+  }
+
+  function fitBars(){
+    const bar=document.getElementById('slideBar'), foot=document.getElementById('slideFoot');
+    if(!bar||!foot)return;
+    document.body.style.setProperty('--sbar',(bar.offsetHeight||58)+'px');
+    document.body.style.setProperty('--sfoot',(foot.offsetHeight||80)+'px');
+  }
+  function enter(){
+    on=true; document.body.classList.add('slide-mode');
+    toggle.textContent='返回网页模式';
+    renderUnit(0); fitBars();
+  }
+  window.addEventListener('resize',()=>{ if(on) setTimeout(fitBars,60); });
+  window.addEventListener('orientationchange',()=>{ if(on) setTimeout(fitBars,200); });
+  function exit(){
+    stopAuto();
+    on=false; document.body.classList.remove('slide-mode');
+    toggle.textContent='幻灯片模式';
+    units.forEach(u=>{u.classList.remove('ppt-on','ppt-unit');u.style.paddingTop='';u.style.zoom='';});
+    document.querySelectorAll('.p-on').forEach(el=>el.classList.remove('p-on'));
+  }
+
+  setup();
+  toggle.onclick=()=>on?exit():enter();
+  document.getElementById('slideExit').onclick=exit;
+  document.getElementById('slideNext').onclick=next;
+  document.getElementById('slidePrev').onclick=prev;
+  document.getElementById('slideAuto').onclick=()=>autoTimer?stopAuto():startAuto();
+  const jumpInp=document.getElementById('slideJump');
+  function doJump(){ const v=parseInt(jumpInp.value,10); if(!isNaN(v)) goTo(v-1); jumpInp.value=''; }
+  document.getElementById('slideGo').onclick=doJump;
+  jumpInp.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault();doJump();} });
+
+  document.addEventListener('keydown',e=>{
+    if(!on)return;
+    if(e.target.closest && e.target.closest('input,textarea,select,button'))return;
+    if(e.key==='Escape'){exit();return;}
+    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();next();}
+    else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>=0){e.preventDefault();prev();}
+    else if(e.key.length===1){e.preventDefault();next();}
+  });
+
+  document.addEventListener('click',e=>{
+    if(!on)return;
+    if(e.target.closest && e.target.closest('button,input,a,select,textarea,summary,.slide-bar,.slide-foot'))return;
+    next();
+  });
+})();
+</script>
+</body>
+</html>
